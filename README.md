@@ -61,7 +61,7 @@ uv run python scraper/tpr_site.py pdfs  --channel msedge --years 107     # 依�
 - 只下載 `publishDate` 已過的報告（延後公開者略過）
 - `abstracts`：PDF 只在記憶體中解析，抽出計畫編號、中英文摘要、關鍵詞，依 `codebook` 的
   `method_screen` 關鍵詞判為 quantitative / mixed / qualitative / unclear；
-  預設只把 quantitative、mixed、unclear 的 PDF 存到 `data/pdfs/`（`--keep ""` 則全不存）。
+  預設只把 quantitative、mixed、unclear 的 PDF 存到 `data/pdfs/`（`--no-pdf` 則全不存）。
   改了關鍵詞表後用 `method_screen.py --reclassify` 重新分類，不必重新下載。
 
 （舊）**請先把 `data/probe/` 的結果（summary.json、requests.json、xhr/、page1.png）提交或傳上來**，用來確認實際網站的結構，必要時調整 selector 或改走 JSON API。

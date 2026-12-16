@@ -440,7 +440,11 @@ def cmd_abstracts(a):
     from method_screen import pdf_text, extract_front, classify, load_cues
 
     cues = load_cues()
-    keep = {x.strip() for x in a.keep.split(",") if x.strip()} if a.keep else set()
+    keep = set() if a.no_pdf or (a.keep or "").strip().lower() in ("", "none") else \
+        {x.strip() for x in a.keep.split(",") if x.strip()}
+    bad = keep - {"quantitative", "mixed", "qualitative", "unclear"}
+    if bad:
+        sys.exit(f"--keep 只能是 quantitative,mixed,qualitative,unclear 或 none；收到 {sorted(bad)}")
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     pdf_dir = Path(a.pdf_dir)
@@ -523,8 +527,9 @@ def main():
     s = sub.add_parser("abstracts", parents=[c], help="只抽摘要並判斷研究取向（PDF 不落地，除非 --keep）")
     s.add_argument("--records", default="data/records.jsonl")
     s.add_argument("--out", default="data/abstracts.jsonl")
-    s.add_argument("--keep", default="quantitative,mixed,unclear",
-                   help="這些類別的 PDF 存到 --pdf-dir；設為空字串則都不存")
+    s.add_argument("--keep", nargs="?", const="none", default="quantitative,mixed,unclear",
+                   help="這些類別的 PDF 存到 --pdf-dir（逗號分隔）；none 或只寫 --keep 則都不存")
+    s.add_argument("--no-pdf", action="store_true", help="不存任何 PDF（同 --keep none）")
     s.add_argument("--pdf-dir", default="data/pdfs")
     s.add_argument("--max-pages", type=int, default=8, help="只讀前幾頁找摘要")
     s.add_argument("--template")
