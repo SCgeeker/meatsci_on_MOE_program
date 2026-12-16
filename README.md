@@ -8,7 +8,8 @@
 
 | 路徑 | 用途 |
 |---|---|
-| `scraper/tpr_crawl.py` | 爬取 tpr.moe.edu.tw 成果清單與 PDF（probe → list → pdfs） |
+| `scraper/tpr_site.py` | **本站專用爬蟲**（discover → crawl → pdfs）：解析 Next.js 內嵌資料，含計畫 GUID、學門細類、學校類型、公開日期 |
+| `scraper/tpr_crawl.py` | 通用探勘工具（probe），已完成任務 |
 | `analysis/prescreen_reports.py` | PDF 抽文字、標記設計/模型/報告線索與候選不符旗標 |
 | `codebook/design_model_fit.yaml` | 關鍵字、不符規則 R1–R7、人工編碼欄位 |
 | `linkage/pub_lookup.py` | 自陳發表擷取、OpenAlex 候選文獻查詢 |
@@ -42,4 +43,13 @@ uv run python analysis/prescreen_reports.py data/pdfs --out data/prescreen.csv
 uv run python linkage/pub_lookup.py selfreport data/pdfs --out data/selfreported_pubs.csv
 ```
 
-**請先把 `data/probe/` 的結果（summary.json、requests.json、xhr/、page1.png）提交或傳上來**，用來確認實際網站的結構，必要時調整 selector 或改走 JSON API。
+### 專用爬蟲（探勘後的正式流程）
+
+```bash
+uv run python scraper/tpr_site.py discover --channel msedge       # 只需一次；把 data/discover 推上來
+uv run python scraper/tpr_site.py crawl --channel msedge --max-pages 3
+uv run python scraper/tpr_site.py crawl --channel msedge --resume # 全部約 1188 頁，可中斷續傳
+uv run python scraper/tpr_site.py pdfs --channel msedge --template "<discover 找到的網址樣板>"
+```
+
+（舊）**請先把 `data/probe/` 的結果（summary.json、requests.json、xhr/、page1.png）提交或傳上來**，用來確認實際網站的結構，必要時調整 selector 或改走 JSON API。
