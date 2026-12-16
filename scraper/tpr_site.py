@@ -14,7 +14,7 @@ tpr.moe.edu.tw 成果報告專用爬蟲（依 2026-12 探勘結果撰寫）
             JS 中出現的 /heeact/api/ 端點。結果存 data/discover/，請推上 repo。
   crawl     逐頁擷取結構化清單 → data/records.jsonl（可 --resume）
   pdfs      依 records.jsonl 經官方 API 下載已公開的 PDF（可 --years / --limit）
-  abstracts 只抽摘要＋判斷量化/質性；預設只保留量化、混合、無法判斷者的 PDF
+  abstracts 抽封面欄位＋方法段落，判斷量化/質性；預設只保留量化、混合、無法判斷者的 PDF
 
 用法：
   uv run python scraper/tpr_site.py discover --channel msedge
@@ -437,7 +437,7 @@ def cmd_abstracts(a):
     """下載 PDF 到記憶體 → 抽計畫編號、中英文摘要、關鍵詞 → 以標題＋摘要判斷研究取向。
        只有 --keep 指定的類別才把 PDF 存到硬碟（供後續全文的設計—模型編碼）。"""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
-    from method_screen import pdf_text, extract_front, classify, load_cues
+    from method_screen import pdf_text, extract_report, classify, load_cues
 
     cues = load_cues()
     keep = set() if a.no_pdf or (a.keep or "").strip().lower() in ("", "none") else \
@@ -465,6 +465,7 @@ def cmd_abstracts(a):
     origin = origin_of(a.url)
     from collections import Counter
     tally = Counter()
+    dumped = 0
     with sync_playwright() as p:
         browser, ctx = launch(p, a)
         with out.open("a", encoding="utf-8") as fh:
@@ -475,10 +476,15 @@ def cmd_abstracts(a):
                 if b:
                     try:
                         text, n_pages = pdf_text(b, a.max_pages)
-                        front = extract_front(text)
-                        row.update(n_pages=n_pages, text_chars=len(text), likely_scanned=len(text.strip()) < 300,
-                                   **front)
-                        row.update(classify(r.get("projectName", ""), front, cues))
+                        rep = extract_report(text)
+                        row.update(n_pages=n_pages, text_chars=len(text),
+                                   likely_scanned=len(text.strip()) < 200 * max(1, min(n_pages, 3)), **rep)
+                        row.update(classify(r.get("projectName", ""), rep, cues))
+                        if a.dump_text and dumped < a.dump_text:
+                            tdir = Path(a.text_dir)
+                            tdir.mkdir(parents=True, exist_ok=True)
+                            (tdir / f"{r['projectYear']}_{r['id']}.txt").write_text(text, encoding="utf-8")
+                            dumped += 1
                         if row["method_label"] in keep:
                             fn = pdf_dir / f"{r['projectYear']}_{r['id']}.pdf"
                             fn.write_bytes(b)
@@ -524,14 +530,17 @@ def main():
     s.add_argument("--limit", type=int, default=0, help="最多下載幾份（試跑用）")
     s.add_argument("--delay", type=float, default=2.0)
     s.set_defaults(func=cmd_pdfs)
-    s = sub.add_parser("abstracts", parents=[c], help="只抽摘要並判斷研究取向（PDF 不落地，除非 --keep）")
+    s = sub.add_parser("abstracts", parents=[c],
+                       help="抽封面欄位、摘要、研究方法段落並判斷研究取向（PDF 不落地，除非 --keep）")
     s.add_argument("--records", default="data/records.jsonl")
-    s.add_argument("--out", default="data/abstracts.jsonl")
+    s.add_argument("--out", default="data/screen.jsonl")
+    s.add_argument("--dump-text", type=int, default=0, help="把前 N 份的全文存成 txt（校準擷取規則用）")
+    s.add_argument("--text-dir", default="data/text_samples")
     s.add_argument("--keep", nargs="?", const="none", default="quantitative,mixed,unclear",
                    help="這些類別的 PDF 存到 --pdf-dir（逗號分隔）；none 或只寫 --keep 則都不存")
     s.add_argument("--no-pdf", action="store_true", help="不存任何 PDF（同 --keep none）")
     s.add_argument("--pdf-dir", default="data/pdfs")
-    s.add_argument("--max-pages", type=int, default=8, help="只讀前幾頁找摘要")
+    s.add_argument("--max-pages", type=int, default=0, help="只讀前幾頁；0 = 全部（方法段落通常在第 5–12 頁）")
     s.add_argument("--template")
     s.add_argument("--years")
     s.add_argument("--limit", type=int, default=0)
