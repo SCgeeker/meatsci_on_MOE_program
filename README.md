@@ -62,8 +62,10 @@ uv run python scraper/tpr_site.py pdfs  --channel msedge --years 107     # 依�
 - `abstracts`：PDF 只在記憶體中解析（pypdfium2，NFKC 正規化），抽出
   封面欄位（核定編號 `MOE-114-TPRGE-1052-006Y1`、繳交日期、公開方式、協同主持人、AI 倫理聲明勾選）、
   摘要（舊格式才有；114 年度格式無摘要）與「研究設計與方法」段落，依 `codebook` 的
-  `method_screen` 關鍵詞判為 quantitative / mixed / qualitative / unclear（`screen_source` 記錄依據）；
-  預設只把 quantitative、mixed、unclear 的 PDF 存到 `data/pdfs/`（`--no-pdf` 則全不存）。
+  `method_screen` 關鍵詞分類（`screen_source` 記錄依據）：
+  `method_label` = inferential（有統計檢定）/ descriptive（只有問卷、平均數）/ qualitative / unclear，
+  另記 `has_qual`（幾乎都量質並用）與 `design_guess`（單組前後測、兩組、跨學期比較…，僅供初判）。
+  預設只把 inferential、unclear 的 PDF 存到 `data/pdfs/`（`--no-pdf` 則全不存）。
   改了關鍵詞表後用 `method_screen.py --reclassify` 重新分類，不必重新下載。
 
 （舊）**請先把 `data/probe/` 的結果（summary.json、requests.json、xhr/、page1.png）提交或傳上來**，用來確認實際網站的結構，必要時調整 selector 或改走 JSON API。
