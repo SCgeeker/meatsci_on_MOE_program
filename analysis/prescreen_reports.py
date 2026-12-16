@@ -86,6 +86,8 @@ def prescreen(path: Path, cues, rules, max_pages: int) -> dict:
 
 
 def main():
+    for _s in (sys.stdout, sys.stderr):  # Windows cp950 主控台：無法顯示的字元改成 ?
+        _s.reconfigure(errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("inputs", nargs="+", help="PDF/TXT 檔或資料夾")
     ap.add_argument("--out", default="data/prescreen.csv")
