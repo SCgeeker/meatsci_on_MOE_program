@@ -5,20 +5,22 @@ tpr.moe.edu.tw 成果報告專用爬蟲（依 2026-12 探勘結果撰寫）
 網站結構（見 data/probe/）：
   * Next.js（App Router）。清單資料以 RSC payload 嵌在 HTML 的 self.__next_f.push(...) 中，
     每筆含 id(GUID)、projectYear、domainName、schoolType、publishDate… 比畫面表格完整。
-  * 分頁：按鈕 aria-label="前往下一頁" / "前往第 N 頁"（無網址連結）。
-  * PDF：button.table-link，按下「另開新視窗」。未公開者顯示「延後公開」。
+  * 分頁：網址參數 ?page=N 有效（伺服器端渲染）→ crawl 直接逐頁 GET。
+  * PDF：POST /heeact/api/Report/DownloadReportFile（body = "GUID"）取得
+    /heeact/api/Report/ReportFile/GUID，再轉址到實際 PDF。未公開者 publishDate 在未來。
 
 子命令：
   discover  深入探勘（只需跑一次）：換頁時的請求、?page=N 是否有效、點 PDF 後的網址/請求、
             JS 中出現的 /heeact/api/ 端點。結果存 data/discover/，請推上 repo。
   crawl     逐頁擷取結構化清單 → data/records.jsonl（可 --resume）
-  pdfs      依 records.jsonl 下載已公開的 PDF（需 discover 找到的網址樣板 --template）
+  pdfs      依 records.jsonl 經官方 API 下載已公開的 PDF（可 --years / --limit）
 
 用法：
   uv run python scraper/tpr_site.py discover --channel msedge
   uv run python scraper/tpr_site.py crawl --channel msedge --max-pages 3
   uv run python scraper/tpr_site.py crawl --channel msedge --resume
-  uv run python scraper/tpr_site.py pdfs --channel msedge --template "https://.../{id}"
+  uv run python scraper/tpr_site.py pdfs --channel msedge --limit 5         # 先試 5 份
+  uv run python scraper/tpr_site.py pdfs --channel msedge --years 107,108
 """
 from __future__ import annotations
 
@@ -29,6 +31,7 @@ import sys
 import time
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
 
@@ -63,6 +66,8 @@ def extract_payload(text: str) -> tuple[int | None, list[dict]]:
         if k < 0 or k - m.end() > 500:
             continue
         b = text.find("[", k)
+        if b < 0 or b - k > 20:  # data 不是陣列（例如 API 回傳字串）
+            continue
         try:
             arr, _ = dec.raw_decode(text, b)
         except json.JSONDecodeError:
@@ -265,103 +270,101 @@ def cmd_discover(a):
 
 
 # --------------------------------------------------------------------------- crawl
+def fetch_page(ctx, page_fallback, url: str, n: int, tries: int = 4):
+    """以 HTTP 取 ?page=n 的 HTML（伺服器端渲染已含 RSC 資料）；失敗時退回瀏覽器開頁。"""
+    u = f"{url}?page={n}"
+    for t in range(tries):
+        try:
+            r = ctx.request.get(u, timeout=60000)
+            if r.ok:
+                total, recs = extract_payload(rsc_text_from_html(r.text()))
+                if recs:
+                    return total, recs
+        except Exception:
+            pass
+        time.sleep(2 ** t)
+    page_fallback.goto(u, wait_until="domcontentloaded", timeout=60000)
+    settle(page_fallback, 1000)
+    return records_from_page(page_fallback)
+
+
 def cmd_crawl(a):
+    """分頁網址 ?page=N 有效（discover 2026-12 確認），故直接逐頁 GET，可任意續傳。"""
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    state_f = out.with_name(out.stem + ".state.json")
     seen = set()
-    if a.resume and out.exists():
+    if out.exists():
         for line in out.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 seen.add(json.loads(line)["id"])
-    start = json.loads(state_f.read_text(encoding="utf-8"))["next_page"] if (a.resume and state_f.exists()) else 1
-    print(f"已有 {len(seen)} 筆；從第 {start} 頁開始")
+    done_pages = {json.loads(l)["_page"] for l in out.read_text(encoding="utf-8").splitlines()
+                  if l.strip()} if out.exists() else set()
+    if seen and not a.resume:
+        sys.exit(f"{out} 已有 {len(seen)} 筆；要接續請加 --resume，要重抓請先刪除該檔。")
 
     with sync_playwright() as p:
         browser, ctx = launch(p, a)
         page = ctx.new_page()
-        captured: list[str] = []
-
-        def on_resp(r):
-            if r.request.resource_type in ("fetch", "xhr"):
-                ct = r.headers.get("content-type", "")
-                if "x-component" in ct or "json" in ct:
-                    try:
-                        captured.append(r.text())
-                    except Exception:
-                        pass
-
-        page.on("response", on_resp)
-        page.goto(a.url, wait_until="domcontentloaded", timeout=60000)
-        settle(page, 1200)
-        total, recs = records_from_page(page)
+        total, recs = fetch_page(ctx, page, a.url, 1)
         if not recs:
-            sys.exit("第 1 頁找不到 RSC 資料；請跑 discover 並把 data/discover 推上來。")
-        n_pages = -(-total // len(recs)) if total else None
-        print(f"totalCount={total}，每頁 {len(recs)} 筆，約 {n_pages} 頁")
-
-        pageno, prev_ids, n_new = 1, None, 0
+            sys.exit("第 1 頁找不到 RSC 資料。")
+        per = len(recs)
+        n_pages = -(-total // per)
+        last = min(n_pages, a.start + a.max_pages - 1) if a.max_pages else n_pages
+        print(f"totalCount={total}，每頁 {per} 筆，共 {n_pages} 頁；本次抓第 {a.start}–{last} 頁"
+              f"（已完成 {len(done_pages)} 頁，已有 {len(seen)} 筆）")
+        n_new, empty = 0, []
         with out.open("a", encoding="utf-8") as fh:
-            while True:
-                ids = [r["id"] for r in recs]
-                if ids == prev_ids:
-                    print(f"第 {pageno} 頁資料未改變，停止（可能已到最後一頁或換頁失敗）。")
-                    break
-                prev_ids = ids
-                if pageno >= start:
-                    for r in recs:
-                        if r["id"] in seen:
-                            continue
-                        seen.add(r["id"])
-                        row = {k: r.get(k) for k in FIELDS}
-                        row.update({k: v for k, v in r.items() if k not in FIELDS})  # 保留未預期的新欄位
-                        row["_page"] = pageno
-                        row["_scraped_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
-                        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-                        n_new += 1
-                    fh.flush()
-                    state_f.write_text(json.dumps({"next_page": pageno + 1}), encoding="utf-8")
-                    if pageno % 10 == 0 or pageno == start:
-                        print(f"第 {pageno}/{n_pages} 頁，新增累計 {n_new}，總計 {len(seen)}")
-                if a.max_pages and pageno - start + 1 >= a.max_pages:
-                    break
-                nxt = page.locator(NEXT_SEL)
-                if not nxt.count() or nxt.first.is_disabled():
-                    print("已無下一頁。")
-                    break
-                captured.clear()
-                old_title = first_row_title(page)
-                nxt.first.click()
-                # 等表格換內容
-                for _ in range(60):
-                    page.wait_for_timeout(250)
-                    if first_row_title(page) != old_title:
-                        break
-                page.wait_for_timeout(300)
-                pageno += 1
-                # 優先用換頁時抓到的 RSC/JSON 回應，其次重新解析 HTML
-                recs = []
-                for body in reversed(captured):
-                    _, recs = extract_payload(body)
-                    if recs:
-                        break
-                if not recs:
-                    _, recs = records_from_page(page)
-                if not recs:
-                    print(f"第 {pageno} 頁解析不到資料；改存 DOM 表格無 id，停止。請回報。")
-                    (out.parent / f"fail_page{pageno}.html").write_text(page.content(), encoding="utf-8")
-                    break
-                if pageno >= start:
+            for n in range(a.start, last + 1):
+                if n in done_pages:
+                    continue
+                if n > 1 or not recs:
+                    _, recs = fetch_page(ctx, page, a.url, n)
                     time.sleep(a.delay)
+                if not recs:
+                    empty.append(n)
+                    print(f"第 {n} 頁取不到資料，略過（稍後可再 --resume）")
+                    continue
+                for r in recs:
+                    dup = r["id"] in seen
+                    seen.add(r["id"])
+                    row = {k: r.get(k) for k in FIELDS}
+                    row.update({k: v for k, v in r.items() if k not in FIELDS})  # 保留未預期的新欄位
+                    row.update(_page=n, _dup=dup, _scraped_at=time.strftime("%Y-%m-%dT%H:%M:%S"))
+                    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+                    n_new += 1
+                fh.flush()
+                if n % 20 == 0 or n == last:
+                    print(f"第 {n}/{last} 頁，本次新增 {n_new} 列，不重複計畫 {len(seen)}")
         browser.close()
-    print(f"完成：新增 {n_new} 筆 → {out}")
+    print(f"完成：本次新增 {n_new} 列 → {out}；不重複計畫 {len(seen)} / totalCount {total}")
+    if empty:
+        print("取不到的頁：", empty)
+    if last == n_pages and len(seen) != total:
+        print("※ 筆數與 totalCount 不符：可能是抓取期間網站資料更新造成分頁位移，"
+              "請 --resume 補抓，或依 _dup 欄檢查重複。")
 
 
 # --------------------------------------------------------------------------- pdfs
+API_RESOLVE = "https://tpr.moe.edu.tw/heeact/api/Report/DownloadReportFile"
+UPLOAD_DATE_RE = re.compile(r"/achievementFile_report/(\d{8})/")
+
+
 def cmd_pdfs(a):
+    """網站流程（discover 2026-12 確認）：
+       POST /heeact/api/Report/DownloadReportFile  body = "GUID"（JSON 字串）
+         → {"rtnCode":"0000","data":"/heeact/api/Report/ReportFile/GUID"}
+       GET  該路徑 → 轉址到 /TPRBackend/upload/achievementFile_report/YYYYMMDD/<hash>/<hash>.pdf
+    """
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    recs = [json.loads(l) for l in Path(a.records).read_text(encoding="utf-8").splitlines() if l.strip()]
+    recs, ids = [], set()
+    for l in Path(a.records).read_text(encoding="utf-8").splitlines():
+        if l.strip():
+            r = json.loads(l)
+            if r["id"] not in ids:
+                ids.add(r["id"])
+                recs.append(r)
     today = date.today()
 
     def public(r):
@@ -371,8 +374,15 @@ def cmd_pdfs(a):
             return False
 
     todo = [r for r in recs if public(r)]
-    print(f"{len(recs)} 筆，其中已公開 {len(todo)} 筆")
+    if a.years:
+        ys = {int(y) for y in a.years.split(",")}
+        todo = [r for r in todo if int(r.get("projectYear") or 0) in ys]
+    if a.limit:
+        todo = todo[: a.limit]
+    print(f"{len(recs)} 個計畫；已公開且本次要下載 {len(todo)} 份")
     log = out / "_download_log.jsonl"
+    u0 = urlparse(a.url)
+    origin = f"{u0.scheme}://{u0.netloc}"
     with sync_playwright() as p:
         browser, ctx = launch(p, a)
         with log.open("a", encoding="utf-8") as fh:
@@ -380,19 +390,32 @@ def cmd_pdfs(a):
                 dest = out / f"{r['projectYear']}_{r['id']}.pdf"
                 if dest.exists() and dest.stat().st_size > 0:
                     continue
-                url = a.template.format(**r)
+                entry = {"id": r["id"], "projectYear": r.get("projectYear")}
                 try:
-                    resp = ctx.request.get(url, timeout=120000)
-                    b = resp.body()
-                    ok = resp.ok and b[:4] == b"%PDF"
-                    if ok:
-                        dest.write_bytes(b)
-                    fh.write(json.dumps({"id": r["id"], "url": url, "status": resp.status, "is_pdf": b[:4] == b"%PDF",
-                                         "bytes": len(b)}) + "\n")
-                    if i % 20 == 0 or not ok:
-                        print(f"[{i}/{len(todo)}] {dest.name} {resp.status} {'OK' if ok else '非PDF'}")
+                    if a.template:
+                        path = a.template.format(**r)
+                    else:
+                        j = ctx.request.post(API_RESOLVE.replace("https://tpr.moe.edu.tw", origin),
+                                             data=json.dumps(r["id"]),
+                                             headers={"Content-Type": "application/json"}, timeout=60000).json()
+                        entry["rtnCode"] = j.get("rtnCode")
+                        path = j.get("data") if j.get("rtnCode") == "0000" else None
+                    if not path:
+                        entry["error"] = "API 未回傳檔案路徑"
+                    else:
+                        resp = ctx.request.get(path if path.startswith("http") else origin + path, timeout=180000)
+                        b = resp.body()
+                        entry.update(status=resp.status, final_url=resp.url, bytes=len(b), is_pdf=b[:4] == b"%PDF")
+                        m = UPLOAD_DATE_RE.search(resp.url)
+                        entry["upload_date"] = m.group(1) if m else None
+                        if resp.ok and b[:4] == b"%PDF":
+                            dest.write_bytes(b)
                 except Exception as e:
-                    fh.write(json.dumps({"id": r["id"], "url": url, "error": str(e)[:300]}) + "\n")
+                    entry["error"] = str(e)[:300]
+                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                fh.flush()
+                if i % 20 == 0 or not entry.get("is_pdf"):
+                    print(f"[{i}/{len(todo)}] {dest.name} {'OK' if entry.get('is_pdf') else entry}")
                 time.sleep(a.delay)
         browser.close()
 
@@ -411,14 +434,17 @@ def main():
     s.set_defaults(func=cmd_discover)
     s = sub.add_parser("crawl", parents=[c])
     s.add_argument("--out", default="data/records.jsonl")
-    s.add_argument("--max-pages", type=int, default=0)
-    s.add_argument("--delay", type=float, default=1.5)
-    s.add_argument("--resume", action="store_true")
+    s.add_argument("--start", type=int, default=1, help="起始頁")
+    s.add_argument("--max-pages", type=int, default=0, help="本次最多抓幾頁；0 = 到最後")
+    s.add_argument("--delay", type=float, default=1.0)
+    s.add_argument("--resume", action="store_true", help="接續既有 records.jsonl，略過已完成的頁")
     s.set_defaults(func=cmd_crawl)
     s = sub.add_parser("pdfs", parents=[c])
     s.add_argument("--records", default="data/records.jsonl")
     s.add_argument("--out", default="data/pdfs")
-    s.add_argument("--template", required=True, help="PDF 網址樣板，可用 {id} {projectYear} 等欄位")
+    s.add_argument("--template", help="（選用）略過 API，直接用網址樣板，例如 /heeact/api/Report/ReportFile/{id}")
+    s.add_argument("--years", help="只下載這些計畫年度，例如 107,108")
+    s.add_argument("--limit", type=int, default=0, help="最多下載幾份（試跑用）")
     s.add_argument("--delay", type=float, default=2.0)
     s.set_defaults(func=cmd_pdfs)
     a = ap.parse_args()
