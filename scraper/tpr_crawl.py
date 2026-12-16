@@ -178,7 +178,7 @@ def cmd_probe(a):
                 try:
                     body = resp.json()
                     fn = hashlib.md5(resp.url.encode()).hexdigest()[:10] + ".json"
-                    (out / "xhr" / fn).write_text(json.dumps(
+                    (out / "xhr" / fn).write_text(encoding="utf-8", data=json.dumps(
                         {"request": entry, "body": body}, ensure_ascii=False, indent=1))
                     entry["saved_as"] = fn
                 except Exception:
@@ -188,14 +188,14 @@ def cmd_probe(a):
         page.goto(a.url, wait_until="domcontentloaded", timeout=60000)
         settle(page, 2000)
 
-        (out / "page1.html").write_text(page.content())
+        (out / "page1.html").write_text(encoding="utf-8", data=page.content())
         page.screenshot(path=str(out / "page1.png"), full_page=True)
 
         anchors = page.eval_on_selector_all(
             "a, button",
             "els => els.map(e => ({tag: e.tagName, text: (e.innerText||'').trim().slice(0,60),"
             " href: e.getAttribute('href'), cls: e.className, onclick: e.getAttribute('onclick')}))")
-        (out / "anchors.json").write_text(json.dumps(anchors, ensure_ascii=False, indent=1))
+        (out / "anchors.json").write_text(encoding="utf-8", data=json.dumps(anchors, ensure_ascii=False, indent=1))
 
         row_sel = pick_row_selector(page, a.row_selector)
         rows = extract_rows(page, row_sel) if row_sel else []
@@ -216,12 +216,12 @@ def cmd_probe(a):
                 paging = "AJAX: " + "; ".join(f"{r['method']} {r['url']}" for r in new_xhr[:5])
             else:
                 paging = "前端分頁（無新請求，資料可能已整包載入）"
-            (out / "page2.html").write_text(page.content())
+            (out / "page2.html").write_text(encoding="utf-8", data=page.content())
 
         browser.close()
 
-    (out / "requests.json").write_text(json.dumps(reqs, ensure_ascii=False, indent=1))
-    (out / "rows_sample.json").write_text(json.dumps(rows[:10], ensure_ascii=False, indent=1))
+    (out / "requests.json").write_text(encoding="utf-8", data=json.dumps(reqs, ensure_ascii=False, indent=1))
+    (out / "rows_sample.json").write_text(encoding="utf-8", data=json.dumps(rows[:10], ensure_ascii=False, indent=1))
 
     json_apis = sorted({r["url"].split("?")[0] for r in reqs if r.get("saved_as")})
     summary = {
@@ -238,7 +238,7 @@ def cmd_probe(a):
         "paging_mechanism": paging,
         "json_api_endpoints": json_apis,
     }
-    (out / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
+    (out / "summary.json").write_text(encoding="utf-8", data=json.dumps(summary, ensure_ascii=False, indent=1))
     print(json.dumps(summary, ensure_ascii=False, indent=1))
     print("\n建議策略：")
     if json_apis:
@@ -263,7 +263,7 @@ def cmd_list(a):
     if a.download:
         pdf_dir.mkdir(parents=True, exist_ok=True)
     state_f = out.with_suffix(".state.json")
-    start = json.loads(state_f.read_text())["next_page"] if (a.resume and state_f.exists()) else 1
+    start = json.loads(state_f.read_text(encoding="utf-8"))["next_page"] if (a.resume and state_f.exists()) else 1
     if start > 1 and not a.page_param:
         print(f"[續傳] 點擊模式需從第 1 頁點到第 {start} 頁（跳過寫入）。")
 
@@ -296,7 +296,7 @@ def cmd_list(a):
                         fh.write(json.dumps(r, ensure_ascii=False) + "\n")
                         n_written += 1
                     fh.flush()
-                    state_f.write_text(json.dumps({"next_page": pageno + 1}))
+                    state_f.write_text(encoding="utf-8", data=json.dumps({"next_page": pageno + 1}))
                     print(f"第 {pageno} 頁：{len(rows)} 列（累計 {n_written}）")
                 if a.max_pages and pageno - start + 1 >= a.max_pages:
                     break
@@ -373,6 +373,8 @@ def cmd_pdfs(a):
 
 # --------------------------------------------------------------------------- main
 def main():
+    for _s in (sys.stdout, sys.stderr):  # Windows cp950 主控台：無法顯示的字元改成 ?
+        _s.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     common = argparse.ArgumentParser(add_help=False)
