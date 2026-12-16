@@ -1,0 +1,560 @@
+{
+ "page1": {
+  "totalCount": 11872,
+  "n_records": 10,
+  "first": {
+   "id": "37B6ACBD-5110-4A52-8F8E-B05E0421625C",
+   "projectYear": 114,
+   "domainName": "通識(含體育)-通識課程",
+   "totalYear": 1,
+   "schoolType": "私立大學",
+   "schoolName": "中山醫學大學",
+   "deptName": "健康產業科技管理學系",
+   "teacherName": "詹明修",
+   "teacherJobTitle": "副教授",
+   "projectName": "翻轉諾貝爾醫學獎得主的故事：啟發大學生多元智能及學習動機",
+   "publishDate": "2028/08/01",
+   "status": true,
+   "excellentPlanYear": null
+  },
+  "keys": [
+   "deptName",
+   "domainName",
+   "excellentPlanYear",
+   "id",
+   "projectName",
+   "projectYear",
+   "publishDate",
+   "schoolName",
+   "schoolType",
+   "status",
+   "teacherJobTitle",
+   "teacherName",
+   "totalYear"
+  ]
+ },
+ "next_click": {
+  "url_before": "https://tpr.moe.edu.tw/zh/result/report",
+  "url_after": "https://tpr.moe.edu.tw/zh/result/report?page=2",
+  "first_title_changed": true,
+  "requests": [
+   {
+    "t": 1797435276.32,
+    "method": "GET",
+    "url": "https://tpr.moe.edu.tw/zh/result/report?page=2&_rsc=HdKXL_AWNMgocwJG",
+    "status": 200,
+    "type": "fetch",
+    "ct": "text/x-component",
+    "post": "",
+    "req_headers": {
+     "rsc": "1",
+     "next-router-state-tree": "%5B%22%22%2C%7B%22children%22%3A%5B%5B%22lang%22%2C%22zh%22%2C%22d%22%2Cnull%5D%2C%7B%22children%22%3A%5B%22result%22%2C%7B%22children%22%3A%5B%22report%22%2C%7B%22children%22%3A%5B%22__PAGE__%22%2C%7B%7D%2Cnull%2C%22refetch%22%2C0%5D%7D%2Cnull%2Cnull%2C0%5D%7D%2Cnull%2Cnull%2C0%5D%7D%2Cnull%2Cnull%2C0%5D%7D%2Cnull%2Cnull%2C16%5D"
+    },
+    "body_len": 22144,
+    "has_records": 10,
+    "first_record": {
+     "id": "77D9169F-3508-4636-A741-34D61E061259",
+     "projectYear": 114,
+     "domainName": "é€šè­˜(å«é«”è‚²)-é«”è‚²èª²ç¨‹",
+     "totalYear": 1,
+     "schoolType": "ç§ç«‹å¤§å­¸",
+     "schoolName": "ä¸­è¯å¤§å­¸",
+     "deptName": "é«”è‚²å®¤",
+     "teacherName": "åŠ‰é›…ç”„",
+     "teacherJobTitle": "æ•™æŽˆ",
+     "projectName": "èžåˆå¼åŒ—æ­å¼å¥èµ°é‹å‹•å°å¤§å­¸é©æ‡‰é«”è‚²èª²ç¨‹å­¸ç”Ÿé«”é©èƒ½èˆ‡å­¸ç¿’æˆæ•ˆä¹‹å½±éŸ¿",
+     "publishDate": "2026/07/31",
+     "status": true,
+     "excellentPlanYear": null
+    }
+   }
+  ],
+  "records_from_html_after_click": 10
+ },
+ "url_params": {
+  "page": {
+   "changed": true,
+   "url_after": "https://tpr.moe.edu.tw/zh/result/report?page=3"
+  },
+  "p": {
+   "changed": false,
+   "url_after": "https://tpr.moe.edu.tw/zh/result/report?p=3"
+  },
+  "pageIndex": {
+   "changed": false,
+   "url_after": "https://tpr.moe.edu.tw/zh/result/report?pageIndex=3"
+  },
+  "currentPage": {
+   "changed": false,
+   "url_after": "https://tpr.moe.edu.tw/zh/result/report?currentPage=3"
+  }
+ },
+ "pdf_click": {
+  "button_title": "下載（PDF）：生成式AI輔助創意發明教學：提升學習成效與創新能力之探討（另開新視窗）",
+  "popup_urls": [
+   "edge://downloads-hub/"
+  ],
+  "popup_closed_itself": true,
+  "download_urls": [
+   "https://tpr.moe.edu.tw/TPRBackend/upload/achievementFile_report/20260904/22552fa017b24385b9e38cd6fca32e3c/22552fa017b24385b9e38cd6fca32e3c.pdf"
+  ],
+  "download_names": [
+   "22552fa017b24385b9e38cd6fca32e3c.pdf"
+  ],
+  "requests": [
+   {
+    "t": 1797435410.5,
+    "method": "POST",
+    "url": "https://tpr.moe.edu.tw/heeact/api/Report/DownloadReportFile",
+    "status": 200,
+    "type": "xhr",
+    "ct": "application/json; charset=utf-8",
+    "post": "\"4CF9FA8E-8CB0-44AB-906F-34CEA111BF41\"",
+    "req_headers": {
+     "content-type": "application/json"
+    },
+    "body_len": 128,
+    "body_err": "idx cannot be negative"
+   },
+   {
+    "t": 1797435411.05,
+    "method": "GET",
+    "url": "edge://downloads-hub/downloads-hub-app.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.06,
+    "method": "GET",
+    "url": "edge://downloads-hub/downloads-header.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.06,
+    "method": "GET",
+    "url": "edge://downloads-hub/edge-hub-header.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.06,
+    "method": "GET",
+    "url": "edge://downloads-hub/mai-button.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.06,
+    "method": "GET",
+    "url": "edge://downloads-hub/mai-text-input.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.06,
+    "method": "GET",
+    "url": "edge://downloads-hub/mai-message-bar.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.06,
+    "method": "GET",
+    "url": "edge://downloads-hub/edge-hub-toolbar.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.06,
+    "method": "GET",
+    "url": "edge://downloads-hub/downloads-list.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.06,
+    "method": "GET",
+    "url": "edge://downloads-hub/mai-text.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.06,
+    "method": "GET",
+    "url": "edge://downloads-hub/download-group.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.07,
+    "method": "GET",
+    "url": "edge://downloads-hub/download-item.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.07,
+    "method": "GET",
+    "url": "edge://downloads-hub/mai-link.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.07,
+    "method": "GET",
+    "url": "edge://downloads-hub/mai-progress-bar.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.07,
+    "method": "GET",
+    "url": "edge://downloads-hub/downloads-modal-dialog.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.07,
+    "method": "GET",
+    "url": "edge://downloads-hub/mai-menu-list.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.07,
+    "method": "GET",
+    "url": "edge://downloads-hub/mai-menu-item.css",
+    "status": 200,
+    "type": "stylesheet",
+    "ct": "text/css",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.08,
+    "method": "GET",
+    "url": "edge://downloads-hub/icons.svg",
+    "status": 200,
+    "type": "other",
+    "ct": "image/svg+xml",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.08,
+    "method": "GET",
+    "url": "edge://downloads-hub/icons.svg",
+    "status": 200,
+    "type": "other",
+    "ct": "image/svg+xml",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.11,
+    "method": "GET",
+    "url": "edge://fileicon/?path=C%3A%5CUsers%5CSAU-CH~1%5CAppData%5CLocal%5CTemp%5Cplaywright-artifacts-O46TYN%5C8a902872-4845-4bd7-8a09-e978bba2957a",
+    "status": 200,
+    "type": "image",
+    "ct": "",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.12,
+    "method": "GET",
+    "url": "edge://downloads-hub/icons.svg",
+    "status": 200,
+    "type": "other",
+    "ct": "image/svg+xml",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.11,
+    "method": "GET",
+    "url": "edge://resources/js/edge-color-change-listener.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.11,
+    "method": "GET",
+    "url": "edge://downloads-hub/hub.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.12,
+    "method": "GET",
+    "url": "edge://resources/js/edge-error-reporting.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.12,
+    "method": "GET",
+    "url": "edge://downloads-hub/chunk-5SF7USVZ.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.13,
+    "method": "GET",
+    "url": "edge://resources/js/edge_color_change_listener_browser_proxy-EZAAQDOH.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.13,
+    "method": "GET",
+    "url": "edge://resources/js/edge_color_change_listener.mojom-webui.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.12,
+    "method": "GET",
+    "url": "edge://downloads-hub/chunk-WGPAGSZ6.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.13,
+    "method": "GET",
+    "url": "edge://resources/js/load_time_data.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.14,
+    "method": "GET",
+    "url": "edge://resources/mojo/mojo_browser_proxy.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.14,
+    "method": "GET",
+    "url": "edge://resources/js/assert.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.14,
+    "method": "GET",
+    "url": "edge://resources/mojo/mojo/public/js/bindings.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.2,
+    "method": "GET",
+    "url": "edge://downloads-hub/edge_downloads.mojom-webui.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.2,
+    "method": "GET",
+    "url": "edge://resources/mojo/mojo/public/mojom/base/string16.mojom-webui.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.2,
+    "method": "GET",
+    "url": "edge://resources/mojo/url/mojom/url.mojom-webui.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.21,
+    "method": "GET",
+    "url": "edge://resources/mojo/mojo/public/mojom/base/big_buffer.mojom-webui.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.21,
+    "method": "GET",
+    "url": "edge://resources/mojo/mojo/public/mojom/base/string16_converter.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.21,
+    "method": "GET",
+    "url": "edge://resources/mojo/mojo/public/mojom/base/string16.mojom-converters.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.21,
+    "method": "GET",
+    "url": "edge://resources/mojo/url/mojom/url.mojom-converters.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.21,
+    "method": "GET",
+    "url": "edge://resources/mojo/url/mojom/url_converter.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.21,
+    "method": "GET",
+    "url": "edge://downloads-hub/edge_downloads_btr.mojom-webui.js",
+    "status": 200,
+    "type": "script",
+    "ct": "application/javascript",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.26,
+    "method": "GET",
+    "url": "edge://downloads-hub/icons.svg",
+    "status": 200,
+    "type": "other",
+    "ct": "image/svg+xml",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.26,
+    "method": "GET",
+    "url": "edge://downloads-hub/icons.svg",
+    "status": 200,
+    "type": "other",
+    "ct": "image/svg+xml",
+    "post": "",
+    "req_headers": {}
+   },
+   {
+    "t": 1797435411.26,
+    "method": "GET",
+    "url": "edge://downloads-hub/icons.svg",
+    "status": 200,
+    "type": "other",
+    "ct": "image/svg+xml",
+    "post": "",
+    "req_headers": {}
+   }
+  ],
+  "record_ids_seen_in_urls": [
+   "4CF9FA8E-8CB0-44AB-906F-34CEA111BF41"
+  ],
+  "saved": [
+   "22552fa017b24385b9e38cd6fca32e3c.pdf"
+  ]
+ },
+ "api_paths_in_js": {
+  "/heeact/api/Visit/AddVisit": "https://tpr.moe.edu.tw/_next/static/chunks/2__36_avl-o44.js"
+ }
+}
