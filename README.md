@@ -48,7 +48,10 @@ uv run python linkage/pub_lookup.py selfreport data/pdfs --out data/selfreported
 ```bash
 uv run python scraper/tpr_site.py crawl --channel msedge --max-pages 3   # 試抓 3 頁
 uv run python scraper/tpr_site.py crawl --channel msedge --resume        # 全部 1188 頁，可中斷續傳
-uv run python scraper/tpr_site.py pdfs  --channel msedge --limit 5       # 試下載 5 份
+uv run python scraper/tpr_site.py abstracts --channel msedge --limit 20 # 試 20 份：只抽摘要＋判斷量化/質性
+uv run python scraper/tpr_site.py abstracts --channel msedge            # 全部（可中斷，重跑自動接續）
+uv run python analysis/method_screen.py --reclassify data/abstracts.jsonl --out data/method_screen.csv
+uv run python scraper/tpr_site.py pdfs  --channel msedge --limit 5       # （需要全部 PDF 時才用）
 uv run python scraper/tpr_site.py pdfs  --channel msedge --years 107     # 依年度分批下載
 ```
 
@@ -56,5 +59,9 @@ uv run python scraper/tpr_site.py pdfs  --channel msedge --years 107     # 依�
 - PDF：官方 API `POST /heeact/api/Report/DownloadReportFile` → 轉址到實際檔案；
   `data/pdfs/_download_log.jsonl` 記錄每份的最終網址與**上傳日期**
 - 只下載 `publishDate` 已過的報告（延後公開者略過）
+- `abstracts`：PDF 只在記憶體中解析，抽出計畫編號、中英文摘要、關鍵詞，依 `codebook` 的
+  `method_screen` 關鍵詞判為 quantitative / mixed / qualitative / unclear；
+  預設只把 quantitative、mixed、unclear 的 PDF 存到 `data/pdfs/`（`--keep ""` 則全不存）。
+  改了關鍵詞表後用 `method_screen.py --reclassify` 重新分類，不必重新下載。
 
 （舊）**請先把 `data/probe/` 的結果（summary.json、requests.json、xhr/、page1.png）提交或傳上來**，用來確認實際網站的結構，必要時調整 selector 或改走 JSON API。

@@ -14,6 +14,7 @@ tpr.moe.edu.tw 成果報告專用爬蟲（依 2026-12 探勘結果撰寫）
             JS 中出現的 /heeact/api/ 端點。結果存 data/discover/，請推上 repo。
   crawl     逐頁擷取結構化清單 → data/records.jsonl（可 --resume）
   pdfs      依 records.jsonl 經官方 API 下載已公開的 PDF（可 --years / --limit）
+  abstracts 只抽摘要＋判斷量化/質性；預設只保留量化、混合、無法判斷者的 PDF
 
 用法：
   uv run python scraper/tpr_site.py discover --channel msedge
@@ -346,18 +347,10 @@ def cmd_crawl(a):
 
 
 # --------------------------------------------------------------------------- pdfs
-API_RESOLVE = "https://tpr.moe.edu.tw/heeact/api/Report/DownloadReportFile"
 UPLOAD_DATE_RE = re.compile(r"/achievementFile_report/(\d{8})/")
 
 
-def cmd_pdfs(a):
-    """網站流程（discover 2026-12 確認）：
-       POST /heeact/api/Report/DownloadReportFile  body = "GUID"（JSON 字串）
-         → {"rtnCode":"0000","data":"/heeact/api/Report/ReportFile/GUID"}
-       GET  該路徑 → 轉址到 /TPRBackend/upload/achievementFile_report/YYYYMMDD/<hash>/<hash>.pdf
-    """
-    out = Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
+def load_todo(a) -> tuple[list[dict], list[dict]]:
     recs, ids = [], set()
     for l in Path(a.records).read_text(encoding="utf-8").splitlines():
         if l.strip():
@@ -377,47 +370,127 @@ def cmd_pdfs(a):
     if a.years:
         ys = {int(y) for y in a.years.split(",")}
         todo = [r for r in todo if int(r.get("projectYear") or 0) in ys]
+    return recs, todo
+
+
+def fetch_pdf(ctx, origin: str, r: dict, template: str | None) -> tuple[bytes | None, dict]:
+    """網站流程（discover 2026-12 確認）：
+       POST /heeact/api/Report/DownloadReportFile  body = "GUID"（JSON 字串）
+         → {"rtnCode":"0000","data":"/heeact/api/Report/ReportFile/GUID"}
+       GET  該路徑 → 轉址到 /TPRBackend/upload/achievementFile_report/YYYYMMDD/<hash>/<hash>.pdf
+    """
+    entry = {"id": r["id"], "projectYear": r.get("projectYear")}
+    try:
+        if template:
+            path = template.format(**r)
+        else:
+            j = ctx.request.post(origin + "/heeact/api/Report/DownloadReportFile", data=json.dumps(r["id"]),
+                                 headers={"Content-Type": "application/json"}, timeout=60000).json()
+            entry["rtnCode"] = j.get("rtnCode")
+            path = j.get("data") if j.get("rtnCode") == "0000" else None
+        if not path:
+            entry["error"] = "API 未回傳檔案路徑"
+            return None, entry
+        resp = ctx.request.get(path if path.startswith("http") else origin + path, timeout=180000)
+        b = resp.body()
+        entry.update(status=resp.status, final_url=resp.url, bytes=len(b), is_pdf=b[:4] == b"%PDF")
+        m = UPLOAD_DATE_RE.search(resp.url)
+        entry["upload_date"] = m.group(1) if m else None
+        return (b if resp.ok and b[:4] == b"%PDF" else None), entry
+    except Exception as e:
+        entry["error"] = str(e)[:300]
+        return None, entry
+
+
+def origin_of(url: str) -> str:
+    u0 = urlparse(url)
+    return f"{u0.scheme}://{u0.netloc}"
+
+
+def cmd_pdfs(a):
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    recs, todo = load_todo(a)
     if a.limit:
         todo = todo[: a.limit]
     print(f"{len(recs)} 個計畫；已公開且本次要下載 {len(todo)} 份")
-    log = out / "_download_log.jsonl"
-    u0 = urlparse(a.url)
-    origin = f"{u0.scheme}://{u0.netloc}"
+    origin = origin_of(a.url)
     with sync_playwright() as p:
         browser, ctx = launch(p, a)
-        with log.open("a", encoding="utf-8") as fh:
+        with (out / "_download_log.jsonl").open("a", encoding="utf-8") as fh:
             for i, r in enumerate(todo, 1):
                 dest = out / f"{r['projectYear']}_{r['id']}.pdf"
                 if dest.exists() and dest.stat().st_size > 0:
                     continue
-                entry = {"id": r["id"], "projectYear": r.get("projectYear")}
-                try:
-                    if a.template:
-                        path = a.template.format(**r)
-                    else:
-                        j = ctx.request.post(API_RESOLVE.replace("https://tpr.moe.edu.tw", origin),
-                                             data=json.dumps(r["id"]),
-                                             headers={"Content-Type": "application/json"}, timeout=60000).json()
-                        entry["rtnCode"] = j.get("rtnCode")
-                        path = j.get("data") if j.get("rtnCode") == "0000" else None
-                    if not path:
-                        entry["error"] = "API 未回傳檔案路徑"
-                    else:
-                        resp = ctx.request.get(path if path.startswith("http") else origin + path, timeout=180000)
-                        b = resp.body()
-                        entry.update(status=resp.status, final_url=resp.url, bytes=len(b), is_pdf=b[:4] == b"%PDF")
-                        m = UPLOAD_DATE_RE.search(resp.url)
-                        entry["upload_date"] = m.group(1) if m else None
-                        if resp.ok and b[:4] == b"%PDF":
-                            dest.write_bytes(b)
-                except Exception as e:
-                    entry["error"] = str(e)[:300]
+                b, entry = fetch_pdf(ctx, origin, r, a.template)
+                if b:
+                    dest.write_bytes(b)
                 fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
                 fh.flush()
-                if i % 20 == 0 or not entry.get("is_pdf"):
-                    print(f"[{i}/{len(todo)}] {dest.name} {'OK' if entry.get('is_pdf') else entry}")
+                if i % 20 == 0 or not b:
+                    print(f"[{i}/{len(todo)}] {dest.name} {'OK' if b else entry}")
                 time.sleep(a.delay)
         browser.close()
+
+
+def cmd_abstracts(a):
+    """下載 PDF 到記憶體 → 抽計畫編號、中英文摘要、關鍵詞 → 以標題＋摘要判斷研究取向。
+       只有 --keep 指定的類別才把 PDF 存到硬碟（供後續全文的設計—模型編碼）。"""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
+    from method_screen import pdf_text, extract_front, classify, load_cues
+
+    cues = load_cues()
+    keep = {x.strip() for x in a.keep.split(",") if x.strip()} if a.keep else set()
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    pdf_dir = Path(a.pdf_dir)
+    if keep:
+        pdf_dir.mkdir(parents=True, exist_ok=True)
+    done = set()
+    if out.exists():
+        for l in out.read_text(encoding="utf-8").splitlines():
+            if l.strip():
+                j = json.loads(l)
+                if not j.get("error"):  # 失敗的下次重試
+                    done.add(j["id"])
+    recs, todo = load_todo(a)
+    todo = [r for r in todo if r["id"] not in done]
+    if a.limit:
+        todo = todo[: a.limit]
+    print(f"{len(recs)} 個計畫；已完成 {len(done)}；本次處理 {len(todo)} 份；保留 PDF 類別：{sorted(keep) or '無'}")
+    origin = origin_of(a.url)
+    from collections import Counter
+    tally = Counter()
+    with sync_playwright() as p:
+        browser, ctx = launch(p, a)
+        with out.open("a", encoding="utf-8") as fh:
+            for i, r in enumerate(todo, 1):
+                b, entry = fetch_pdf(ctx, origin, r, a.template)
+                row = {k: r.get(k) for k in FIELDS}
+                row.update({k: v for k, v in entry.items() if k not in ("id", "projectYear")})
+                if b:
+                    try:
+                        text, n_pages = pdf_text(b, a.max_pages)
+                        front = extract_front(text)
+                        row.update(n_pages=n_pages, text_chars=len(text), likely_scanned=len(text.strip()) < 300,
+                                   **front)
+                        row.update(classify(r.get("projectName", ""), front, cues))
+                        if row["method_label"] in keep:
+                            fn = pdf_dir / f"{r['projectYear']}_{r['id']}.pdf"
+                            fn.write_bytes(b)
+                            row["pdf_saved"] = fn.name
+                    except Exception as e:
+                        row["error"] = f"parse: {str(e)[:250]}"
+                elif not row.get("error"):
+                    row["error"] = "非 PDF 或下載失敗"
+                tally[row.get("method_label", "error")] += 1
+                fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+                fh.flush()
+                if i % 25 == 0 or i == len(todo):
+                    print(f"[{i}/{len(todo)}] {dict(tally)}")
+                time.sleep(a.delay)
+        browser.close()
+    print("完成 →", out)
 
 
 def main():
@@ -447,6 +520,18 @@ def main():
     s.add_argument("--limit", type=int, default=0, help="最多下載幾份（試跑用）")
     s.add_argument("--delay", type=float, default=2.0)
     s.set_defaults(func=cmd_pdfs)
+    s = sub.add_parser("abstracts", parents=[c], help="只抽摘要並判斷研究取向（PDF 不落地，除非 --keep）")
+    s.add_argument("--records", default="data/records.jsonl")
+    s.add_argument("--out", default="data/abstracts.jsonl")
+    s.add_argument("--keep", default="quantitative,mixed,unclear",
+                   help="這些類別的 PDF 存到 --pdf-dir；設為空字串則都不存")
+    s.add_argument("--pdf-dir", default="data/pdfs")
+    s.add_argument("--max-pages", type=int, default=8, help="只讀前幾頁找摘要")
+    s.add_argument("--template")
+    s.add_argument("--years")
+    s.add_argument("--limit", type=int, default=0)
+    s.add_argument("--delay", type=float, default=1.5)
+    s.set_defaults(func=cmd_abstracts)
     a = ap.parse_args()
     a.func(a)
 
