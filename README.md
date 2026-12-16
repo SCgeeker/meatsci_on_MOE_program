@@ -19,7 +19,8 @@
 ```bash
 # 用 uv（建議）：依 pyproject.toml / uv.lock 建立 .venv 並安裝套件
 uv sync
-uv run playwright install chromium          # 下載 Playwright 用的瀏覽器（一次即可）
+uv run playwright install chromium          # 下載 Playwright 用的瀏覽器（一次即可；務必加 uv run）
+#   或略過下載，改用系統 Edge：所有爬蟲指令加 --channel msedge
 # 以下指令都在前面加 uv run，例如：uv run python scraper/tpr_crawl.py probe
 # （不用 uv：python -m venv .venv、pip install -r requirements.txt、playwright install chromium）
 

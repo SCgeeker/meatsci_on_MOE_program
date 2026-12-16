@@ -51,10 +51,12 @@ ROW_SELECTORS = ["table tbody tr", "[role=row]", ".list-item", ".card", "ul.resu
 
 
 # --------------------------------------------------------------------------- utils
-def launch(p, headed: bool, executable: str | None):
+def launch(p, headed: bool, executable: str | None, channel: str | None = None):
     kw = {"headless": not headed}
     if executable:
         kw["executable_path"] = executable
+    elif channel:  # 使用系統已安裝的瀏覽器：msedge（Windows 內建）或 chrome
+        kw["channel"] = channel
     browser = p.chromium.launch(**kw)
     ctx = browser.new_context(user_agent=UA, accept_downloads=True, locale="zh-TW")
     return browser, ctx
@@ -163,7 +165,7 @@ def cmd_probe(a):
     reqs = []
 
     with sync_playwright() as p:
-        browser, ctx = launch(p, a.headed, a.executable)
+        browser, ctx = launch(p, a.headed, a.executable, a.channel)
         page = ctx.new_page()
 
         def on_response(resp):
@@ -266,7 +268,7 @@ def cmd_list(a):
         print(f"[續傳] 點擊模式需從第 1 頁點到第 {start} 頁（跳過寫入）。")
 
     with sync_playwright() as p:
-        browser, ctx = launch(p, a.headed, a.executable)
+        browser, ctx = launch(p, a.headed, a.executable, a.channel)
         page = ctx.new_page()
         url = with_page_param(a.url, a.page_param, start) if a.page_param else a.url
         page.goto(url, wait_until="domcontentloaded", timeout=60000)
@@ -347,7 +349,7 @@ def cmd_pdfs(a):
     log = out / "_download_log.jsonl"
     print(f"{len(todo)} 筆有 PDF 網址")
     with sync_playwright() as p:
-        browser, ctx = launch(p, False, a.executable)
+        browser, ctx = launch(p, False, a.executable, a.channel)
         with log.open("a", encoding="utf-8") as fh:
             for i, r in enumerate(todo, 1):
                 dest = out / safe_name(r, r["pdf_url"])
@@ -377,6 +379,8 @@ def main():
     common.add_argument("--url", default=DEFAULT_URL)
     common.add_argument("--headed", action="store_true", help="顯示瀏覽器視窗（除錯用）")
     common.add_argument("--executable", help="指定 Chromium 路徑（通常不需要）")
+    common.add_argument("--channel", choices=["msedge", "chrome"],
+                        help="改用系統已安裝的 Edge/Chrome，免執行 playwright install")
     common.add_argument("--row-selector", help="清單列的 CSS selector（自動偵測失敗時使用）")
     common.add_argument("--next-selector", help="「下一頁」按鈕的 CSS selector")
 
