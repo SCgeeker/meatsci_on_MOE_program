@@ -102,6 +102,11 @@ def first_row_title(page) -> str:
 
 
 # --------------------------------------------------------------------------- discover
+def save_partial(out: Path, report: dict, log: list):
+    (out / "network_log.json").write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out / "discover_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 def cmd_discover(a):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -176,53 +181,69 @@ def cmd_discover(a):
                                          "url_after": page.url}
             time.sleep(1)
 
+        save_partial(out, report, log)
+
         # 4) 點第一個 PDF 按鈕：看彈出視窗 / 下載 / 請求
-        page.goto(a.url, wait_until="domcontentloaded", timeout=60000)
-        settle(page, 1000)
-        btn = page.locator(PDF_SEL).first
+        #    彈出分頁可能「收到附件 → 轉成下載 → 自行關閉」，所以從建立起就記錄它經過的網址，
+        #    並在彈出分頁上監聽 download；之後不再對可能已關閉的分頁做任何等待。
         pdf_info = {}
-        if btn.count():
-            row_title = btn.get_attribute("title")
-            mark = len(log)
-            popups, downloads = [], []
-            ctx.on("page", lambda pg: popups.append(pg))
-            page.on("download", lambda d: downloads.append(d))
-            btn.click()
-            page.wait_for_timeout(6000)
-            for pg in popups:
-                try:
-                    pg.wait_for_load_state("domcontentloaded", timeout=15000)
-                except PWTimeout:
-                    pass
-            pdf_info = {
-                "button_title": row_title,
-                "popup_urls": [pg.url for pg in popups],
-                "download_urls": [d.url for d in downloads],
-                "download_names": [d.suggested_filename for d in downloads],
-                "requests": [{k: v for k, v in x.items() if k not in ("body_head",)}
-                             for x in log[mark:]],
-            }
-            ids = [r["id"] for r in recs]
-            all_urls = " ".join(pdf_info["popup_urls"] + pdf_info["download_urls"] +
-                                [x["url"] + " " + x.get("post", "") for x in log[mark:]])
-            pdf_info["record_ids_seen_in_urls"] = [i for i in ids if i.lower() in all_urls.lower()]
-            for d in downloads:
-                try:
-                    d.save_as(out / ("sample_" + (d.suggested_filename or "report.pdf")))
-                except Exception:
-                    pass
-            for pg in popups:
-                try:
-                    if pg.url.startswith("http"):
-                        resp = ctx.request.get(pg.url)
+        try:
+            page.goto(a.url, wait_until="domcontentloaded", timeout=60000)
+            settle(page, 1000)
+            btn = page.locator(PDF_SEL).first
+            if btn.count():
+                row_title = btn.get_attribute("title")
+                mark = len(log)
+                popup_urls, downloads, closed = [], [], []
+
+                def on_popup(pg):
+                    popup_urls.append(pg.url)
+                    pg.on("framenavigated", lambda f: popup_urls.append(f.url) if f == pg.main_frame else None)
+                    pg.on("download", lambda d: downloads.append(d))
+                    pg.on("response", on_resp)
+                    pg.on("close", lambda _p: closed.append(True))
+
+                ctx.on("page", on_popup)
+                page.on("download", lambda d: downloads.append(d))
+                btn.click()
+                page.wait_for_timeout(8000)
+                pdf_info = {
+                    "button_title": row_title,
+                    "popup_urls": [u for u in dict.fromkeys(popup_urls) if u],
+                    "popup_closed_itself": bool(closed),
+                    "download_urls": [d.url for d in downloads],
+                    "download_names": [d.suggested_filename for d in downloads],
+                    "requests": [{k: v for k, v in x.items() if k not in ("body_head",)} for x in log[mark:]],
+                }
+                ids = [r["id"] for r in recs]
+                all_urls = " ".join(pdf_info["popup_urls"] + pdf_info["download_urls"] +
+                                    [x["url"] + " " + x.get("post", "") for x in log[mark:]])
+                pdf_info["record_ids_seen_in_urls"] = [i for i in ids if i.lower() in all_urls.lower()]
+                for d in downloads:
+                    try:
+                        d.save_as(out / ("sample_" + (d.suggested_filename or "report.pdf")))
+                        pdf_info.setdefault("saved", []).append(d.suggested_filename)
+                    except Exception as ex:
+                        pdf_info.setdefault("save_errors", []).append(str(ex)[:200])
+                # 若彈出分頁停在一般網址（沒轉下載），用同一個 session 直接抓抓看
+                for u in pdf_info["popup_urls"]:
+                    if not u.startswith("http") or u in pdf_info["download_urls"]:
+                        continue
+                    try:
+                        resp = ctx.request.get(u, timeout=60000)
                         b = resp.body()
                         pdf_info.setdefault("popup_fetch", []).append(
-                            {"url": pg.url, "status": resp.status, "ct": resp.headers.get("content-type"),
+                            {"url": u, "status": resp.status, "ct": resp.headers.get("content-type"),
+                             "content_disposition": resp.headers.get("content-disposition"),
                              "is_pdf": b[:4] == b"%PDF", "bytes": len(b)})
                         if b[:4] == b"%PDF":
                             (out / "sample_popup.pdf").write_bytes(b)
-                except Exception as ex:
-                    pdf_info.setdefault("popup_fetch", []).append({"url": pg.url, "error": str(ex)[:200]})
+                    except Exception as ex:
+                        pdf_info.setdefault("popup_fetch", []).append({"url": u, "error": str(ex)[:200]})
+            else:
+                pdf_info = {"error": "第 1 頁找不到 " + PDF_SEL}
+        except Exception as ex:
+            pdf_info["stage_error"] = repr(ex)[:500]
         report["pdf_click"] = pdf_info
         report["api_paths_in_js"] = api_hits
         browser.close()
@@ -234,6 +255,9 @@ def cmd_discover(a):
     brief["url_params"] = report["url_params"]
     brief["pdf_popup_urls"] = pdf_info.get("popup_urls")
     brief["pdf_download_urls"] = pdf_info.get("download_urls")
+    brief["pdf_popup_closed_itself"] = pdf_info.get("popup_closed_itself")
+    brief["pdf_saved"] = pdf_info.get("saved")
+    brief["pdf_stage_error"] = pdf_info.get("stage_error")
     brief["pdf_ids_in_urls"] = pdf_info.get("record_ids_seen_in_urls")
     brief["api_paths_in_js"] = sorted(api_hits)
     print(json.dumps(brief, ensure_ascii=False, indent=1))
