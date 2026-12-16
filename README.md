@@ -46,10 +46,15 @@ uv run python linkage/pub_lookup.py selfreport data/pdfs --out data/selfreported
 ### 專用爬蟲（探勘後的正式流程）
 
 ```bash
-uv run python scraper/tpr_site.py discover --channel msedge       # 只需一次；把 data/discover 推上來
-uv run python scraper/tpr_site.py crawl --channel msedge --max-pages 3
-uv run python scraper/tpr_site.py crawl --channel msedge --resume # 全部約 1188 頁，可中斷續傳
-uv run python scraper/tpr_site.py pdfs --channel msedge --template "<discover 找到的網址樣板>"
+uv run python scraper/tpr_site.py crawl --channel msedge --max-pages 3   # 試抓 3 頁
+uv run python scraper/tpr_site.py crawl --channel msedge --resume        # 全部 1188 頁，可中斷續傳
+uv run python scraper/tpr_site.py pdfs  --channel msedge --limit 5       # 試下載 5 份
+uv run python scraper/tpr_site.py pdfs  --channel msedge --years 107     # 依年度分批下載
 ```
+
+- 清單：直接 GET `?page=N`，資料取自頁面內嵌的 RSC payload → `data/records.jsonl`
+- PDF：官方 API `POST /heeact/api/Report/DownloadReportFile` → 轉址到實際檔案；
+  `data/pdfs/_download_log.jsonl` 記錄每份的最終網址與**上傳日期**
+- 只下載 `publishDate` 已過的報告（延後公開者略過）
 
 （舊）**請先把 `data/probe/` 的結果（summary.json、requests.json、xhr/、page1.png）提交或傳上來**，用來確認實際網站的結構，必要時調整 selector 或改走 JSON API。
