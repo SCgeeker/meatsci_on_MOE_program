@@ -1,0 +1,6 @@
+data/pdfs/
+data/pdfs_*/
+*.pdf
+.venv/
+__pycache__/
+*.state.json

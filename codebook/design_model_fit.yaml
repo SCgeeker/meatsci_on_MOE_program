@@ -1,0 +1,116 @@
+# 研究設計 × 統計模型 符合度編碼本 (v0.1, 草案)
+#
+# 三部分：
+#   1. *_cues           : 預篩用關鍵字（正規表達式，中英文）。命中 ≠ 編碼結果。
+#   2. mismatch_rules   : 由線索組合產生的「候選不符」旗標，供人工確認。
+#   3. manual_coding    : 人工編碼欄位定義（最終分析用的是這一部分）。
+#
+# 修改關鍵字或規則時請在 changelog 記錄；這些選擇本身也是 multiverse 的一個維度
+# （見 docs/research_plan.md §5）。
+
+version: "0.1"
+changelog:
+  - "0.1 初版：依常見教學實踐量化設計（前後測、準實驗、原班級）擬定"
+
+design_cues:
+  pre_post: ['前測', '後測', '前後測', 'pre-?test', 'post-?test']
+  two_groups: ['實驗組', '控制組', '對照組', 'control group', 'experimental group', 'comparison group']
+  single_group: ['單組前後測', '單一組', '單組', 'one-group', 'single-group']
+  random_assignment: ['隨機分派', '隨機分配', 'random(ly)? assign', 'randomi[sz]ed']
+  quasi_experimental: ['準實驗', 'quasi-?experiment']
+  intact_classes: ['原班', '以班(級)?為單位', '[兩二三四五六]\s*個?班', '\d+\s*個?班', 'intact class']
+  delayed_posttest: ['延宕後測', 'delayed post']
+  likert: ['李克特', 'Likert', '[四五六七4567]\s*點量表']
+
+model_cues:
+  t_test_paired: ['成對樣本', '相依樣本', '配對樣本', 'paired[- ]?(samples?)?\s*t', 'dependent[- ]samples?']
+  t_test_independent: ['獨立樣本', 'independent[- ]samples?\s*t', 'independent t']
+  anova_oneway: ['單因子變異數', 'one-?way ANOVA']
+  ancova: ['共變數分析', '共變量分析', 'M?ANCOVA']
+  anova_mixed_rm: ['混合設計', '二因子混合', '重複量數', 'repeated[- ]measures?', 'mixed[- ]design', 'split-?plot']
+  regression: ['迴歸分析', '回歸分析', '多元迴歸', 'regression']
+  multilevel: ['階層線性', '多層次', '多層級', '\bHLM\b', 'multilevel', 'mixed[- ]effects?', '混合效果模型', '線性混合', 'random effects?']
+  chi_square: ['卡方', 'chi-?square', 'χ\s*2', 'χ²']
+  nonparametric: ['無母數', 'Wilcoxon', 'Mann[- ]Whitney', 'Kruskal', '魏克森', '曼惠特尼']
+  sem: ['結構方程', '\bSEM\b', '\bPLS\b', '路徑分析']
+  rasch_irt: ['Rasch', '試題反應理論', '\bIRT\b']
+  bayesian: ['貝氏', 'Bayes']
+  gain_score: ['進步分數', '增益分數', 'gain score', '改變分數']
+
+reporting_cues:
+  effect_size: ['效果量', 'effect size', "Cohen'?s?\\s*d", 'η\s*2', 'η²', 'eta squared', 'ω²', 'Hedges']
+  assumption_normality: ['常態', 'normality', 'Shapiro', 'Kolmogorov']
+  homogeneity_slopes: ['迴歸係數同質', '組內迴歸係數', '斜率同質', 'homogeneity of (regression )?slopes?']
+  homogeneity_variance: ['變異數同質', 'Levene', 'homogeneity of variance']
+  reliability: ['Cronbach', '信度', 'α\s*[=＝]']
+  multiple_comparison: ['Bonferroni', '\bHolm\b', '多重比較', '事後比較', 'Tukey', 'Scheff', '\bFDR\b']
+  power_analysis: ['檢定力', '考驗力', 'power analysis', 'G\*Power']
+  confidence_interval: ['信賴區間', '置信區間', 'confidence interval', '95\s*%\s*CI']
+  preregistration: ['預先註冊', '預註冊', 'preregist', '\bOSF\b']
+
+# when：只能使用上面的線索名稱、is_quantitative、and / or / not / 括號
+mismatch_rules:
+  - id: R1_baseline_ignored
+    label: 有前後測與兩組，但只用獨立樣本 t 比較（後測或分次比較），未把前測納入模型
+    when: two_groups and pre_post and t_test_independent and not (ancova or anova_mixed_rm or multilevel or regression or gain_score)
+    why: 忽略基線差異；準實驗原班級更嚴重（前測不等）
+  - id: R2_difference_in_significance
+    label: 兩組各自做成對 t，以「實驗組顯著、控制組不顯著」推論組間差異
+    when: two_groups and pre_post and t_test_paired and not (ancova or anova_mixed_rm or multilevel or regression)
+    why: 顯著與不顯著之差本身不一定顯著（difference in significance fallacy）；需檢定交互作用
+  - id: R3_ancova_slopes_unchecked
+    label: 用 ANCOVA 但未報告迴歸係數同質性
+    when: ancova and not homogeneity_slopes
+    why: ANCOVA 前提；違反時調整平均數詮釋有誤
+  - id: R4_cluster_ignored
+    label: 以原班級分組，卻以學生為分析單位且未用多層次模型
+    when: intact_classes and two_groups and not multilevel
+    why: 分析單位錯置（unit-of-analysis error）；組數極少時處理效果與班級效果無法分離
+  - id: R5_single_group_causal
+    label: 單組前後測（設計本身無反事實比較）
+    when: single_group and pre_post and not two_groups
+    why: 設計限制；需人工判斷結論是否寫成因果（由 manual_coding.causal_language 確認）
+  - id: R6_no_effect_size
+    label: 量化推論但未報告效果量
+    when: is_quantitative and not effect_size
+    why: 無法評估實質意義，也無法納入後續綜合分析
+  - id: R7_likert_without_reliability
+    label: 李克特量表做 t 檢定但未報告信度
+    when: likert and (t_test_paired or t_test_independent) and not reliability
+    why: 量表分數品質不明；若為單題 Likert 另需考慮序位模型
+
+manual_coding:
+  # 每份報告由兩位編碼員獨立編碼，計算 Krippendorff's α；不一致處討論定案
+  report_meta:
+    project_id: 計畫編號
+    year: 計畫年度
+    discipline: 學門（依計畫分類）
+    school_type: 學校類型（一般大學/技職/師培…）
+    has_quant_component: 是否含量化推論（是/否/僅描述統計）
+  design:
+    design_type: [single_group_pre_post, nonequivalent_groups_pre_post, posttest_only_groups,
+                  randomized_individual, randomized_cluster, repeated_measures_3plus, crossover,
+                  correlational, survey_descriptive, other]
+    assignment_unit: [student, class, section, none]
+    n_clusters_per_arm: 整數；不適用填 NA
+    n_participants: 分析樣本數（最終納入）
+    n_timepoints: 整數
+    primary_outcome_type: [test_score_continuous, scale_score_multiitem, single_likert_item,
+                           binary, count, ordinal_rubric, qualitative_only]
+    n_outcomes_tested: 整數（主要結果的數目）
+  model:
+    model_used: 多選，同 model_cues 類別 + descriptive_only
+    baseline_adjusted: [yes, no, NA]
+    clustering_handled: [multilevel, cluster_robust_se, aggregated_to_cluster, ignored, NA]
+    interaction_tested: 兩組前後測是否檢定 組別×時間 交互作用 [yes, no, NA]
+    multiplicity_handled: [yes, no, NA]
+  reporting:
+    effect_size_reported: [yes, no]
+    ci_reported: [yes, no]
+    assumptions_checked: [yes, partial, no]
+    exact_p_reported: [yes, no]
+    causal_language: 結論是否使用因果語言（「提升」「有效改善」）[strong, hedged, none]
+  fit_judgement:
+    # 最終構念：設計—模型符合度。0 = 嚴重不符（推論不成立）、1 = 部分符合（可修正的瑕疵）、2 = 符合
+    design_model_fit: [0, 1, 2]
+    fit_rationale: 文字說明，引用規則代碼（R1–R7）或其他理由
