@@ -1,0 +1,31 @@
+{
+ "url": "https://tpr.moe.edu.tw/zh/result/report",
+ "table_headers": [
+  "年度",
+  "學門",
+  "期程",
+  "學校",
+  "系所",
+  "教師",
+  "職稱",
+  "績優計畫年度",
+  "計畫名稱",
+  "下載連結"
+ ],
+ "row_selector": "table tbody tr",
+ "rows_on_page1": 10,
+ "rows_with_pdf_url": 0,
+ "rows_with_pdf_button_only": 7,
+ "project_ids_detected": 0,
+ "next_button_found": false,
+ "numbered_page_buttons": [
+  "1",
+  "2",
+  "3",
+  "4",
+  "1188"
+ ],
+ "max_page_number_visible": 1188,
+ "paging_mechanism": "unknown",
+ "json_api_endpoints": []
+}

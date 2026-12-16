@@ -1,0 +1,298 @@
+[
+ {
+  "url": "https://tpr.moe.edu.tw/zh/result/report",
+  "method": "GET",
+  "status": 200,
+  "type": "document",
+  "content_type": "text/html; charset=utf-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/logo.png",
+  "method": "GET",
+  "status": 200,
+  "type": "image",
+  "content_type": "image/png",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/00xb2ybx78qup.css",
+  "method": "GET",
+  "status": 200,
+  "type": "stylesheet",
+  "content_type": "text/css; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/3d0cgd3t16v03.css",
+  "method": "GET",
+  "status": 200,
+  "type": "stylesheet",
+  "content_type": "text/css; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/2op596pn4a-nr.css",
+  "method": "GET",
+  "status": 200,
+  "type": "stylesheet",
+  "content_type": "text/css; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/2x-rdkxyp4gh6.css",
+  "method": "GET",
+  "status": 200,
+  "type": "stylesheet",
+  "content_type": "text/css; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/0s_0p5io0bvet.css",
+  "method": "GET",
+  "status": 200,
+  "type": "stylesheet",
+  "content_type": "text/css; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/2zjueh7t2vecu.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/221n6ut39ibim.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/3tl2ddznrm_i_.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/turbopack-44l3gg2nk3zdb.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/3jh1u-s3k0bkk.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/05-c3ty_6dwfk.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/27jktro2p5rq9.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/14mrh2-p_w84d.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/1xehptmqnx3by.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/3xyt402c62511.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/0w-rki29eusxd.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/3lcvv069jiyrp.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/2__36_avl-o44.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/10wp2k6_-ffxt.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/_next/static/chunks/2wa2y6larux8p.js",
+  "method": "GET",
+  "status": 200,
+  "type": "script",
+  "content_type": "application/javascript; charset=UTF-8",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/location.svg",
+  "method": "GET",
+  "status": 200,
+  "type": "image",
+  "content_type": "image/svg+xml",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/fb.svg",
+  "method": "GET",
+  "status": 200,
+  "type": "image",
+  "content_type": "image/svg+xml",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/youtube.svg",
+  "method": "GET",
+  "status": 200,
+  "type": "image",
+  "content_type": "image/svg+xml",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/icon-cc.svg",
+  "method": "GET",
+  "status": 200,
+  "type": "image",
+  "content_type": "image/svg+xml",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/phone.svg",
+  "method": "GET",
+  "status": 200,
+  "type": "image",
+  "content_type": "image/svg+xml",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/mail.svg",
+  "method": "GET",
+  "status": 200,
+  "type": "image",
+  "content_type": "image/svg+xml",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/accessibility-aa.png",
+  "method": "GET",
+  "status": 200,
+  "type": "image",
+  "content_type": "image/png",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/favicon.ico?favicon.1_3i41g25ob57.ico",
+  "method": "GET",
+  "status": 200,
+  "type": "other",
+  "content_type": "image/x-icon",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/en?_rsc=4JHuHOgbPFrgbQs6",
+  "method": "GET",
+  "status": 200,
+  "type": "fetch",
+  "content_type": "text/x-component",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/zh/sitemap?_rsc=4JHuHOgbPFrgbQs6",
+  "method": "GET",
+  "status": 200,
+  "type": "fetch",
+  "content_type": "text/x-component",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/zh?_rsc=4JHuHOgbPFrgbQs6",
+  "method": "GET",
+  "status": 200,
+  "type": "fetch",
+  "content_type": "text/x-component",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/heeact/api/Visit/AddVisit",
+  "method": "POST",
+  "status": 200,
+  "type": "fetch",
+  "content_type": "application/json; charset=utf-8",
+  "post_data": "{}"
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/zh/sitemap?_rsc=wr6EqplTJGLbyT75",
+  "method": "GET",
+  "status": 200,
+  "type": "fetch",
+  "content_type": "text/x-component",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/zh?_rsc=wr6EqplTJGLbyT75",
+  "method": "GET",
+  "status": 200,
+  "type": "fetch",
+  "content_type": "text/x-component",
+  "post_data": null
+ },
+ {
+  "url": "https://tpr.moe.edu.tw/en?_rsc=wr6EqplTJGLbyT75",
+  "method": "GET",
+  "status": 200,
+  "type": "fetch",
+  "content_type": "text/x-component",
+  "post_data": null
+ }
+]

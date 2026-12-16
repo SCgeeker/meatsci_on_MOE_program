@@ -1,0 +1,884 @@
+[
+ {
+  "tag": "A",
+  "text": "跳到主要內容",
+  "href": "#main-content",
+  "cls": "skip-link",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": ":::",
+  "href": "#AU",
+  "cls": "accesskey-anchor",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "教育部教學實踐研究計畫官網",
+  "href": "/zh/",
+  "cls": "relative block w-full h-full -indent-[101%] overflow-hidden whitespace-nowrap focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "回首頁",
+  "href": "/zh",
+  "cls": "flex justify-center items-center min-w-[45px] p-2 focus-visible h-full w-full",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "網站導覽",
+  "href": "/zh/sitemap",
+  "cls": "flex justify-center items-center min-w-[45px] p-2 focus-visible h-full w-full",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "English",
+  "href": "/en",
+  "cls": "flex justify-center items-center min-w-[45px] p-2 focus-visible h-full w-full",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "最新消息",
+  "href": "/zh/news",
+  "cls": "focus-visible text-lg xl:h-full! w-full xl:rounded-full flex items-center justify-center p-3 xl:p-0!",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "關於計畫",
+  "href": "/",
+  "cls": "focus-visible text-lg xl:h-full! w-full xl:rounded-full flex items-center justify-center p-3 xl:p-0!",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/plan/introduction",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "https://edu.law.moe.gov.tw/LawContent.aspx?id=GL001704#lawmenu",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/plan/organization",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/plan/result",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/plan/faq",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "計畫簡介",
+  "href": "/zh/plan/introduction",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "補助要點",
+  "href": "https://edu.law.moe.gov.tw/LawContent.aspx?id=GL001704#lawmenu",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "組織架構",
+  "href": "/zh/plan/organization",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "核定結果",
+  "href": "/zh/plan/result",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "常見問題",
+  "href": "/zh/plan/faq",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "我要申請",
+  "href": "/",
+  "cls": "focus-visible text-lg xl:h-full! w-full xl:rounded-full flex items-center justify-center p-3 xl:p-0!",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "https://tpr.moe.edu.tw/sotl/login",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "計畫系統連結",
+  "href": "https://tpr.moe.edu.tw/sotl/login",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "計畫成果",
+  "href": "/",
+  "cls": "focus-visible text-lg xl:h-full! w-full xl:rounded-full flex items-center justify-center p-3 xl:p-0!",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/result/achievements",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/result/report",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/result/exchange",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "績優計畫",
+  "href": "/zh/result/achievements",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "成果報告",
+  "href": "/zh/result/report",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "成果交流會",
+  "href": "/zh/result/exchange",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "下載專區",
+  "href": "/",
+  "cls": "focus-visible text-lg xl:h-full! w-full xl:rounded-full flex items-center justify-center p-3 xl:p-0!",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/downloads/regulations",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/downloads/forms",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/downloads/manuals",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/downloads/others",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "教育部相關辦法",
+  "href": "/zh/downloads/regulations",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "檔案格式",
+  "href": "/zh/downloads/forms",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "系統操作手冊",
+  "href": "/zh/downloads/manuals",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "其他",
+  "href": "/zh/downloads/others",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "相關資源",
+  "href": "/",
+  "cls": "focus-visible text-lg xl:h-full! w-full xl:rounded-full flex items-center justify-center p-3 xl:p-0!",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/resources/teachResource",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/resources/talnet",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/resources/links",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "教學研究資源",
+  "href": "/zh/resources/teachResource",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "多元升等人才庫",
+  "href": "/zh/resources/talnet",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "其他連結",
+  "href": "/zh/resources/links",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "學術專刊",
+  "href": "/",
+  "cls": "focus-visible text-lg xl:h-full! w-full xl:rounded-full flex items-center justify-center p-3 xl:p-0!",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "https://toaj.stpi.niar.org.tw/index/journal/4b1141f9864ed86b01864ef46648001a",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/journal/submissions",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/journal/subscribe",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "/zh/resources/journal",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "期刊內容",
+  "href": "https://toaj.stpi.niar.org.tw/index/journal/4b1141f9864ed86b01864ef46648001a",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "我要投稿",
+  "href": "/zh/journal/submissions",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "訂閱期刊",
+  "href": "/zh/journal/subscribe",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "其他資源",
+  "href": "/zh/resources/journal",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "最新消息",
+  "href": "/zh/news",
+  "cls": "focus-visible text-lg xl:h-full! w-full xl:rounded-full flex items-center justify-center p-3 xl:p-0!",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "關於計畫",
+  "href": "/",
+  "cls": "focus-visible text-lg xl:h-full! w-full xl:rounded-full flex items-center justify-center p-3 xl:p-0!",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "計畫簡介",
+  "href": "/zh/plan/introduction",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "補助要點",
+  "href": "https://edu.law.moe.gov.tw/LawContent.aspx?id=GL001704#lawmenu",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "組織架構",
+  "href": "/zh/plan/organization",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "核定結果",
+  "href": "/zh/plan/result",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "常見問題",
+  "href": "/zh/plan/faq",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "計畫簡介",
+  "href": "/zh/plan/introduction",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "補助要點",
+  "href": "https://edu.law.moe.gov.tw/LawContent.aspx?id=GL001704#lawmenu",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "組織架構",
+  "href": "/zh/plan/organization",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "核定結果",
+  "href": "/zh/plan/result",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "常見問題",
+  "href": "/zh/plan/faq",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "我要申請",
+  "href": "/",
+  "cls": "focus-visible text-lg xl:h-full! w-full xl:rounded-full flex items-center justify-center p-3 xl:p-0!",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "計畫系統連結",
+  "href": "https://tpr.moe.edu.tw/sotl/login",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "計畫系統連結",
+  "href": "https://tpr.moe.edu.tw/sotl/login",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "計畫成果",
+  "href": "/",
+  "cls": "focus-visible text-lg xl:h-full! w-full xl:rounded-full flex items-center justify-center p-3 xl:p-0!",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "績優計畫",
+  "href": "/zh/result/achievements",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "成果報告",
+  "href": "/zh/result/report",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "成果交流會",
+  "href": "/zh/result/exchange",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "績優計畫",
+  "href": "/zh/result/achievements",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "成果報告",
+  "href": "/zh/result/report",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "成果交流會",
+  "href": "/zh/result/exchange",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "下載專區",
+  "href": "/",
+  "cls": "focus-visible text-lg xl:h-full! w-full xl:rounded-full flex items-center justify-center p-3 xl:p-0!",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "教育部相關辦法",
+  "href": "/zh/downloads/regulations",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "檔案格式",
+  "href": "/zh/downloads/forms",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "系統操作手冊",
+  "href": "/zh/downloads/manuals",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "其他",
+  "href": "/zh/downloads/others",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "教育部相關辦法",
+  "href": "/zh/downloads/regulations",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "檔案格式",
+  "href": "/zh/downloads/forms",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "系統操作手冊",
+  "href": "/zh/downloads/manuals",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "其他",
+  "href": "/zh/downloads/others",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "相關資源",
+  "href": "/",
+  "cls": "focus-visible text-lg xl:h-full! w-full xl:rounded-full flex items-center justify-center p-3 xl:p-0!",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "教學研究資源",
+  "href": "/zh/resources/teachResource",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "多元升等人才庫",
+  "href": "/zh/resources/talnet",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "其他連結",
+  "href": "/zh/resources/links",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "教學研究資源",
+  "href": "/zh/resources/teachResource",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "多元升等人才庫",
+  "href": "/zh/resources/talnet",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "其他連結",
+  "href": "/zh/resources/links",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "學術專刊",
+  "href": "/",
+  "cls": "focus-visible text-lg xl:h-full! w-full xl:rounded-full flex items-center justify-center p-3 xl:p-0!",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "期刊內容",
+  "href": "https://toaj.stpi.niar.org.tw/index/journal/4b1141f9864ed86b01864ef46648001a",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "我要投稿",
+  "href": "/zh/journal/submissions",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "訂閱期刊",
+  "href": "/zh/journal/subscribe",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "其他資源",
+  "href": "/zh/resources/journal",
+  "cls": "block py-2 px-1 xl:w-full xl:h-full xl:flex! xl:items-center xl:justify-center xl:rounded-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "期刊內容",
+  "href": "https://toaj.stpi.niar.org.tw/index/journal/4b1141f9864ed86b01864ef46648001a",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "我要投稿",
+  "href": "/zh/journal/submissions",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "訂閱期刊",
+  "href": "/zh/journal/subscribe",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "其他資源",
+  "href": "/zh/resources/journal",
+  "cls": "flex items-center justify-center w-full h-full focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "回首頁",
+  "href": "/zh",
+  "cls": "flex justify-center items-center min-w-[45px] p-2 focus-visible h-full w-full",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "網站導覽",
+  "href": "/zh/sitemap",
+  "cls": "flex justify-center items-center min-w-[45px] p-2 focus-visible h-full w-full",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "English",
+  "href": "/en",
+  "cls": "flex justify-center items-center min-w-[45px] p-2 focus-visible h-full w-full",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": ":::",
+  "href": "#AC",
+  "cls": "accesskey-anchor",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "搜尋",
+  "href": null,
+  "cls": "inline-flex items-center justify-center font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 rounded-md transition-colors bg-primary text-white hover:bg-primary-dark focus-visible:ring-primary h-9 px-3 py-1.5 text-sm min-w-20 ui-button focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "清除",
+  "href": null,
+  "cls": "inline-flex items-center justify-center font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 rounded-md transition-colors bg-primary text-white hover:bg-primary-dark focus-visible:ring-primary h-9 px-3 py-1.5 text-sm min-w-20 ui-button focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "下載（PDF）",
+  "href": null,
+  "cls": "table-link",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "下載（PDF）",
+  "href": null,
+  "cls": "table-link",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "下載（PDF）",
+  "href": null,
+  "cls": "table-link",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "下載（PDF）",
+  "href": null,
+  "cls": "table-link",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "下載（PDF）",
+  "href": null,
+  "cls": "table-link",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "下載（PDF）",
+  "href": null,
+  "cls": "table-link",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "下載（PDF）",
+  "href": null,
+  "cls": "table-link",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "",
+  "href": null,
+  "cls": "inline-flex items-center justify-center w-[44px] h-[44px] sm:w-[45px] sm:h-[45px] focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "1",
+  "href": null,
+  "cls": "w-[44px] h-[44px] sm:w-[45px] sm:h-[45px] mx-[3px] font-semibold bg-primary-light rounded-full\n          hover:border-primary-light hover:bg-white hover:border-4 focus-visible\n          bg-white border-primary border-4\n          ",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "2",
+  "href": null,
+  "cls": "w-[44px] h-[44px] sm:w-[45px] sm:h-[45px] mx-[3px] font-semibold bg-primary-light rounded-full\n          hover:border-primary-light hover:bg-white hover:border-4 focus-visible\n          \n          ",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "3",
+  "href": null,
+  "cls": "w-[44px] h-[44px] sm:w-[45px] sm:h-[45px] mx-[3px] font-semibold bg-primary-light rounded-full\n          hover:border-primary-light hover:bg-white hover:border-4 focus-visible\n          \n          ",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "4",
+  "href": null,
+  "cls": "w-[44px] h-[44px] sm:w-[45px] sm:h-[45px] mx-[3px] font-semibold bg-primary-light rounded-full\n          hover:border-primary-light hover:bg-white hover:border-4 focus-visible\n          \n          ",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "1188",
+  "href": null,
+  "cls": "w-[44px] h-[44px] sm:w-[45px] sm:h-[45px] mx-[3px] font-semibold bg-primary-light rounded-full\n          hover:border-primary-light hover:bg-white hover:border-4 focus-visible\n          \n          ",
+  "onclick": null
+ },
+ {
+  "tag": "BUTTON",
+  "text": "",
+  "href": null,
+  "cls": "inline-flex items-center justify-center w-[44px] h-[44px] sm:w-[45px] sm:h-[45px] focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": ":::",
+  "href": "#AZ",
+  "cls": "accesskey-anchor",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "(02)8979-8001",
+  "href": "tel:+886289798001",
+  "cls": "footer-link",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "moetpr@heeact.edu.tw",
+  "href": "mailto:moetpr@heeact.edu.tw",
+  "cls": "footer-link",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "https://www.facebook.com/moetpr.tw/",
+  "cls": "focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "https://www.youtube.com/channel/UChQrly7Qcj0LnTPvKrHnwGw",
+  "cls": "focus-visible",
+  "onclick": null
+ },
+ {
+  "tag": "A",
+  "text": "",
+  "href": "https://accessibility.moda.gov.tw/Applications/Detail?category=20261112090520",
+  "cls": "mx-auto lg:mx-0! shrink-0 flex focus-visible",
+  "onclick": null
+ }
+]
