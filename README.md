@@ -17,26 +17,28 @@
 ## 在自己的電腦執行（需台灣網路）
 
 ```bash
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-playwright install chromium
+# 用 uv（建議）：依 pyproject.toml / uv.lock 建立 .venv 並安裝套件
+uv sync
+uv run playwright install chromium          # 下載 Playwright 用的瀏覽器（一次即可）
+# 以下指令都在前面加 uv run，例如：uv run python scraper/tpr_crawl.py probe
+# （不用 uv：python -m venv .venv、pip install -r requirements.txt、playwright install chromium）
 
 # 1) 探勘網站結構 → 看 data/probe/summary.json 與終端機印出的建議策略
-python scraper/tpr_crawl.py probe --out data/probe
+uv run python scraper/tpr_crawl.py probe --out data/probe
 
 # 2) 先試抓 3 頁
-python scraper/tpr_crawl.py list --out data/listing.jsonl --max-pages 3
+uv run python scraper/tpr_crawl.py list --out data/listing.jsonl --max-pages 3
 #    若 probe 顯示分頁會改網址：加 --page-param page（可 --resume 續傳）
 #    若 PDF 欄是按鈕不是連結：加 --download
 
 # 3) 下載 PDF
-python scraper/tpr_crawl.py pdfs --listing data/listing.jsonl --out data/pdfs
+uv run python scraper/tpr_crawl.py pdfs --listing data/listing.jsonl --out data/pdfs
 
 # 4) 預篩
-python analysis/prescreen_reports.py data/pdfs --out data/prescreen.csv
+uv run python analysis/prescreen_reports.py data/pdfs --out data/prescreen.csv
 
 # 5) 自陳發表
-python linkage/pub_lookup.py selfreport data/pdfs --out data/selfreported_pubs.csv
+uv run python linkage/pub_lookup.py selfreport data/pdfs --out data/selfreported_pubs.csv
 ```
 
 **請先把 `data/probe/` 的結果（summary.json、requests.json、xhr/、page1.png）提交或傳上來**，用來確認實際網站的結構，必要時調整 selector 或改走 JSON API。

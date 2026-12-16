@@ -1,0 +1,14 @@
+[project]
+name = "meatsci-on-moe-program"
+version = "0.1.0"
+description = "Meta-science study of MOE Teaching Practice Research Program reports"
+requires-python = ">=3.10"
+dependencies = [
+    "playwright>=1.40",
+    "pdfplumber>=0.10",
+    "pandas>=2.0",
+    "pyyaml>=6.0",
+]
+
+[tool.uv]
+package = false
