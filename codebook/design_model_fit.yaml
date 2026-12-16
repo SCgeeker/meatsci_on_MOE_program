@@ -115,20 +115,36 @@ manual_coding:
     design_model_fit: [0, 1, 2]
     fit_rationale: 文字說明，引用規則代碼（R1–R7）或其他理由
 
-# 以「標題＋摘要＋關鍵詞」判斷研究取向（analysis/method_screen.py）
-# 規則：mixed 線索或量化＋質性並存 → mixed；只有量化 → quantitative；只有質性 → qualitative；都沒有 → unclear
-# 注意「問卷」常只是滿意度描述統計，因此另以 quant_analysis（統計檢定字眼）標記 inferential_hint
+# 研究取向篩選（analysis/method_screen.py）
+# 2026-12 試跑：教學實踐報告幾乎都「問卷＋訪談/省思」並用，量化/質性/混合三分法幾乎全落在 mixed，
+# 無法區辨。改為兩個獨立維度＋設計類型：
+#   quant_level : inferential（有統計檢定）/ descriptive（只有問卷、平均數、百分比）/ none
+#   has_qual    : 是否有質性資料
+#   design_guess: 依方法段落的設計字眼初判（最終以人工編碼為準）
+# 判斷文字：標題＋摘要＋「研究設計與執行方法」段落；本文中的統計量字串（t(…)、p<…）也算推論線索。
 method_screen:
-  quant_design: ['前測', '後測', '前後測', '實驗組', '控制組', '對照組', '準實驗', '實驗設計', '問卷', '量表',
-                 '李克特', '施測', '測驗', '樣本', '受試', '隨機',
-                 'pre-?test', 'post-?test', 'questionnaire', 'survey', 'scale', 'quasi-?experiment',
-                 'experimental group', 'control group', 'participants']
-  quant_analysis: ['t\s*檢定', '變異數', '共變數', '迴歸', '回歸', '相關分析', '卡方', '顯著', '統計分析',
-                   '描述性?統計', '平均數', '標準差', '效果量', '階層線性', '結構方程', '無母數',
-                   'ANOVA', 'ANCOVA', 't-test', 'regression', 'significan', 'statistic', 'effect size',
-                   'p\s*[<＜=]\s*\.?\d', 'Wilcoxon', 'correlation']
-  qual: ['質性', '訪談', '焦點團體', '觀察紀錄', '觀察記錄', '課堂觀察', '反思日誌', '省思', '學習日誌',
-         '文件分析', '內容分析', '主題分析', '敘事', '個案研究', '開放式問題', '回饋單',
+  quant_data: ['前測', '後測', '前後測', '問卷', '量表', '李克特', '施測', '測驗', '樣本', '受試', '評分',
+               'pre-?test', 'post-?test', 'questionnaire', 'survey', 'Likert']
+  quant_descriptive: ['描述性?統計', '平均數', '標準差', '百分比', '次數分配', '平均分數', '得分平均',
+                      'descriptive statistic', 'mean score']
+  quant_inferential: ['t\s*檢定', '成對樣本', '獨立樣本', '相依樣本', '變異數分析', '共變數', '迴歸', '回歸',
+                      '相關分析', '皮爾森', '卡方', '顯著差異', '顯著水準', '達(統計)?顯著', '顯著性', '無母數', 'Wilcoxon', 'Mann[- ]Whitney', '結構方程',
+                      '階層線性', '多層次', '效果量', '統計檢定',
+                      'ANOVA', 'ANCOVA', 'MANOVA', 't-test', 'regression', 'significan', 'effect size',
+                      'p\s*[<＜=＝≦≤]\s*0?\.\d', 'Cohen']
+  qual: ['質性', '訪談', '焦點團體', '觀察紀錄', '觀察記錄', '課堂觀察', '反思日誌', '反思記錄', '省思', '學習日誌',
+         '文件分析', '內容分析', '主題分析', '敘事', '個案研究', '開放式問題', '開放式問卷', '回饋單', '學習單',
          'qualitative', 'interview', 'focus group', 'thematic', 'reflective journal', 'case study',
          'content analysis', 'narrative']
-  mixed: ['混合研究', '混合方法', '質量並', '量化與質性', '質性與量化', 'mixed[- ]methods?']
+
+# 設計類型初判：依序比對，第一個命中者為 design_guess（全部命中的另列在 design_cues）
+design_guess:
+  two_group: ['實驗組', '實驗班', '控制組', '對照組', '控制班', '對照班', '準實驗', 'quasi-?experiment',
+              'control group', 'comparison group']
+  one_group_prepost: ['單組前後測', '單一組前後測', '單組前測', 'one-group pretest', 'single-group pre']
+  cohort_comparison: ['\d{3}\s*學年度?[^。]{0,40}(與|和|及|、|vs)[^。]{0,10}\d{3}\s*學年度?', '不同學期', '前一學期',
+                      '往年', '歷屆', '未融入[^。]{0,20}(學期|班)']
+  repeated_3plus: ['前[、,]\s*中[、,]\s*後測', '延宕後測', '三次施測', '多點追蹤']
+  prepost_unspecified: ['前後測', '前測', '後測', 'pre-?test', 'post-?test',
+                        '(學)?期初[^。]{0,8}(學)?期末', '期初、期末', '課前[^。]{0,6}課後施測']
+  survey_only: ['問卷', '量表', 'questionnaire', 'survey']

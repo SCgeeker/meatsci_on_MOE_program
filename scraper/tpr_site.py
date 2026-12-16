@@ -442,9 +442,9 @@ def cmd_abstracts(a):
     cues = load_cues()
     keep = set() if a.no_pdf or (a.keep or "").strip().lower() in ("", "none") else \
         {x.strip() for x in a.keep.split(",") if x.strip()}
-    bad = keep - {"quantitative", "mixed", "qualitative", "unclear"}
+    bad = keep - {"inferential", "descriptive", "qualitative", "unclear"}
     if bad:
-        sys.exit(f"--keep 只能是 quantitative,mixed,qualitative,unclear 或 none；收到 {sorted(bad)}")
+        sys.exit(f"--keep 只能是 inferential,descriptive,qualitative,unclear 或 none；收到 {sorted(bad)}")
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     pdf_dir = Path(a.pdf_dir)
@@ -536,7 +536,7 @@ def main():
     s.add_argument("--out", default="data/screen.jsonl")
     s.add_argument("--dump-text", type=int, default=0, help="把前 N 份的全文存成 txt（校準擷取規則用）")
     s.add_argument("--text-dir", default="data/text_samples")
-    s.add_argument("--keep", nargs="?", const="none", default="quantitative,mixed,unclear",
+    s.add_argument("--keep", nargs="?", const="none", default="inferential,unclear",
                    help="這些類別的 PDF 存到 --pdf-dir（逗號分隔）；none 或只寫 --keep 則都不存")
     s.add_argument("--no-pdf", action="store_true", help="不存任何 PDF（同 --keep none）")
     s.add_argument("--pdf-dir", default="data/pdfs")

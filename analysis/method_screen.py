@@ -52,14 +52,15 @@ EN_HEAD = re.compile(r"(?m)^\s*(?:A\s*B\s*S\s*T\s*R\s*A\s*C\s*T|Abstract)\s*[:�
 EN_KW = re.compile(r"\bKey\s*-?\s*words?\s*[:：]?", re.I)
 
 NUM = r"(?:\d{1,2}\s*[.、．]\s*|[（(]\s*[一二三四五六七八九十]+\s*[)）]\s*|[一二三四五六七八九十]+\s*、\s*|[壹貳參肆伍陸柒捌]\s*、\s*|第[一二三四五六七八九十]+章\s*)"
-METHOD_HEAD = re.compile(NUM + r"?(研究設計與方法|研究方法與設計|研究設計及方法|研究方法與步驟|研究設計|研究方法|"
+METHOD_HEAD = re.compile(NUM + r"?(研究設計與執行方法|研究設計與方法|研究方法與設計|研究設計及方法|研究方法與步驟|研究設計|研究方法|"
                          r"教學設計與研究方法|Research\s+(?:Design|Method(?:ology)?))")
 END_HEAD = re.compile(NUM + r"?(教學暨研究成果|教學及研究成果|研究成果|教學成果|研究結果|結果與討論|"
                       r"建議與省思|結論與建議|參考文獻|References|Teaching and Research Outcomes)")
 SECTION_LINE = re.compile(r"(?m)^\s*" + NUM + r"\S")  # 行首、帶編號的章節標題（摘要的結束點）
 BODY_START = re.compile(r"研究動機|一、\s*本文|Research Motive")
 TOC_DOTS = re.compile(r"(\.{4,}|…{2,}|．{3,}|·{4,})")
-STAT_RE = re.compile(r"\b[tFχ]\s*[\(（]\s*\d|\bp\s*[<=＜＝≦≤]\s*0?\.\d|χ\s*2|η\s*2|η²|Cohen", re.I)
+STAT_RE = re.compile(r"\b[tFZ]\s*[\(（]\s*\d|\b[tFZ]\s*[=＝]\s*-?\d|\bp\s*[<=＜＝≦≤]\s*0?\.\d|χ\s*2|η\s*2|η²|"
+                     r"Cohen'?s?\s*d", re.I)
 
 
 # --------------------------------------------------------------------------- 文字
@@ -228,34 +229,45 @@ extract_front = extract_report  # 舊名稱相容
 
 
 # --------------------------------------------------------------------------- 分類
-def load_cues() -> dict[str, re.Pattern]:
-    cb = yaml.safe_load(CODEBOOK.read_text(encoding="utf-8"))["method_screen"]
-    return {k: re.compile("|".join(v), re.I) for k, v in cb.items()}
+LABELS = ("inferential", "descriptive", "qualitative", "unclear")
 
 
-def classify(title: str, rep: dict, cues: dict[str, re.Pattern]) -> dict:
+def load_cues() -> dict:
+    cb = yaml.safe_load(CODEBOOK.read_text(encoding="utf-8"))
+    comp = lambda v: re.compile("|".join(v), re.I)
+    return {"screen": {k: comp(v) for k, v in cb["method_screen"].items()},
+            "design": [(k, comp(v)) for k, v in cb["design_guess"].items()]}
+
+
+def classify(title: str, rep: dict, cues: dict) -> dict:
+    """method_label：
+         inferential  有推論統計（量化設計—模型分析的主要對象）
+         descriptive  有量化資料（問卷/測驗）但只有描述統計
+         qualitative  只有質性資料
+         unclear      都沒有線索
+       has_qual 另外記錄（多數報告量質並用）。"""
     src = "method_section" if rep.get("method_text") else ("abstract" if rep.get("abstract_found")
                                                            else "body_fallback")
     blob = "\n".join([title or "", rep.get("zh_abstract", ""), rep.get("zh_keywords", ""),
                       rep.get("en_abstract", ""), rep.get("method_text", ""), rep.get("fallback_text", "")])
-    hits = {k: sorted({m.group(0) for m in p.finditer(blob)}) for k, p in cues.items()}
-    nq = len(hits["quant_design"]) + len(hits["quant_analysis"])
-    nl = len(hits["qual"])
-    inferential = bool(hits["quant_analysis"]) or (rep.get("n_stat_strings") or 0) >= 2
-    if hits["mixed"] or (nq and nl):
-        label = "mixed"
-    elif nq or inferential:
-        label = "quantitative"
-    elif nl:
-        label = "qualitative"
-    else:
-        label = "unclear"
+    sc = cues["screen"]
+    hits = {k: sorted({m.group(0) for m in p.finditer(blob)}) for k, p in sc.items()}
+    n_stats = rep.get("n_stat_strings") or 0
+    inferential = bool(hits["quant_inferential"]) or n_stats >= 2
+    quant_data = bool(hits["quant_data"] or hits["quant_descriptive"])
+    quant_level = "inferential" if inferential else ("descriptive" if quant_data else "none")
+    has_qual = bool(hits["qual"])
+    label = quant_level if quant_level != "none" else ("qualitative" if has_qual else "unclear")
+    meth = rep.get("method_text") or rep.get("fallback_text") or ""
+    dhits = [k for k, p in cues["design"] if p.search(meth)]
     return {
         "method_label": label,
+        "quant_level": quant_level,
+        "has_qual": has_qual,
+        "design_guess": dhits[0] if dhits else None,
+        "design_cues": ";".join(dhits),
         "screen_source": src,
-        "inferential_hint": inferential,
-        "n_quant_cues": nq,
-        "n_qual_cues": nl,
+        "inferential_hint": inferential,  # 舊欄位名稱相容
         "cues": "; ".join(f"{k}:{'/'.join(v)}" for k, v in hits.items() if v),
     }
 
