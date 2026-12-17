@@ -1,0 +1,101 @@
+# 人工編碼本 v0.2 草案：共通核心＋設計類型分支（PI 於 2026-12-17 選定結構 C）
+#
+# 依據：docs/discipline_profile.md（保留樣本 60 份的學門比較）。
+# 狀態：草案，未經試編。須另抽約 40 份報告試編、計算 Krippendorff's α、修訂後再到 OSF 登錄。
+# 保留樣本 60 份用於設計本草案，不能再用來驗證它。
+# 本檔只定義人工編碼欄位，程式不讀取；凍結的 codebook/design_model_fit.yaml（0.1.1）不動。
+#
+# 編碼順序：
+#   1. 共通核心（所有報告）
+#   2. 依 core.design.design_type 進入一個分支，填該分支欄位並判定符合度
+#   3. 分支判斷本身要先計算 α；不一致者討論定案後才進分支
+
+version: "0.2-draft"
+changelog:
+  - "0.2-draft 由 v0.1 manual_coding 改為共通核心＋設計分支；新增歷史對照、單一受試者設計、作品評分與通過率等成果類型、R8–R10 候選規則、範本年度與圖片統計表欄位"
+
+core:
+  report_meta:
+    project_id: 計畫編號
+    year: 計畫年度
+    template_version: [y107, y108_110, y111_113, y114]  # 範本章節隨年度改變；107 無「研究問題」章
+    discipline: 學門（網站 domainName，分析時再合併）
+    school_type: 學校類型
+  inclusion:
+    has_quant_component: [inferential, descriptive_only, planned_not_executed, none]
+    # planned_not_executed：方法寫了檢定，結果未執行（例如原訂成對 t 檢定但資料不足）
+  outcome:
+    outcome_types: 多選 [test_score, scale_multiitem, single_likert_item, product_rubric, skill_checklist,
+                         physical_performance, pass_rate, learning_analytics, qualitative_only]
+    primary_outcome_type: 同上，單選（作者主要用來宣稱成效者）
+    n_raters: 整數；作品、技能檢核或評分規準有評分者時填，否則 NA
+    rater_agreement_reported: [yes, no, NA]
+  design:
+    design_type: [two_group_concurrent, historical_cohort, one_group_prepost, repeated_3plus,
+                  single_subject, correlational, survey_posttest_only, qualitative_only, other]
+    # two_group_concurrent：同學期有實驗組與對照組；historical_cohort：與往年或前一學期班級比較
+    assignment_unit: [student, group, class, none]
+    n_participants: 分析樣本數
+    n_units_analysed: 分析單位的數目（以小組或班級為單位時填組數或班數）
+  reporting:
+    n_reported: [yes, no]
+    stats_in_images: [yes, no]  # 統計表只以圖片呈現，文字擷取不到
+    exact_p_reported: [yes, no, NA]
+    effect_size_reported: [yes, no, NA]
+    ci_reported: [yes, no, NA]
+    reliability_reported: [yes, no, NA]
+    assumptions_checked: [yes, partial, no, NA]
+    ethics_review_or_consent: [irb, consent_only, none_stated]
+    causal_language: [strong, hedged, none]
+  fit_judgement:
+    # 只在 has_quant_component = inferential 時填；判準依所屬分支
+    design_model_fit: [0, 1, 2, NA]   # 0 嚴重不符、1 可修正的瑕疵、2 符合
+    fit_rationale: 文字，引用分支規則代碼
+
+branches:
+  two_group_concurrent:
+    fields:
+      baseline_adjusted: [yes, no, NA]
+      interaction_tested: [yes, no, NA]     # 組別×時間
+      clustering_handled: [multilevel, cluster_robust_se, aggregated_to_cluster, ignored, NA]
+      n_clusters_per_arm: 整數
+    rules: [R1_baseline_ignored, R2_difference_in_significance, R3_ancova_slopes_unchecked, R4_cluster_ignored, R9_few_units]
+  historical_cohort:
+    fields:
+      same_measure_across_cohorts: [yes, no, unclear]   # 前後屆是否用相同測驗或評分標準
+      cohort_differences_acknowledged: [yes, no]        # 年級、教師經驗、考題等差異
+      baseline_adjusted: [yes, no, NA]
+    rules: [R1_baseline_ignored, R9_few_units, R10_cohort_confound]
+  one_group_prepost:
+    fields:
+      paired_analysis: [paired, analysed_as_independent, descriptive_only, NA]
+      prepost_linkable: [yes, no_anonymous, unclear]
+    rules: [R5_single_group_causal, R8_repeated_as_independent]
+  repeated_3plus:
+    fields:
+      model: [rm_anova, mixed_model, pairwise_tests, descriptive_only, other]
+      multiplicity_handled: [yes, no, NA]
+    rules: [R5_single_group_causal, R8_repeated_as_independent]
+  single_subject:
+    fields:
+      n_baseline_points: 整數
+      analysis: [visual, nonoverlap_index, model_based, other]
+    rules: []   # 試編後再定
+  correlational:
+    fields:
+      model: [correlation, regression, sem, other]
+    rules: [R11_causal_from_correlation]
+  survey_posttest_only:
+    fields:
+      comparison_basis: [none, norm_or_benchmark, subgroup]
+    rules: [R5_single_group_causal]
+  qualitative_only:
+    fields: {}
+    rules: []   # 不判 design_model_fit，只編共通核心的透明度欄位
+
+# 新增候選規則（人工確認用，不是自動判定）
+new_rules:
+  R8_repeated_as_independent: 同一群學生的前後測或前後問卷，以獨立樣本 t 或卡方檢定比較，未考慮配對
+  R9_few_units: 以小組或班級為分析單位且單位數極少，或以學生為單位但每組只有 1–2 班，處理效果與班級效果無法分離
+  R10_cohort_confound: 與往年班級比較，未說明或未處理屆別間的差異（測驗、學生程度、教師經驗）
+  R11_causal_from_correlation: 只有相關或迴歸，結論卻寫成教學造成改變
