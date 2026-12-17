@@ -83,5 +83,5 @@ tpr_site.py crawl ─▶ records.jsonl ─▶ tpr_site.py abstracts ─▶ 篩�
 - 編碼本 v0.2 與分析計畫定稿並在 OSF 登錄後，才開始正式編碼。
 - 結果只以整體或分組層次呈現，不點名個別計畫或主持人。
 - 爬蟲保留預設的請求間隔。
-- 原始 PDF 不進 git（`.gitignore` 排除 `data/pdfs/`、`data/pdfs_*/`、`*.pdf`）。`data/` 的其他檔案**沒有**被排除，README 寫的「`data/` 不進 git」與實際不符：`records.jsonl`、`screen.jsonl` 等已在版本控制中，且含主持人姓名。新增或更新 `data/` 檔案前，先向使用者確認是否要提交。`data/holdout_*` 的 JSONL 與 CSV 也沒有被排除，commit 時要逐檔指定，不要用 `git add -A` 或 `git add data`。
+- 原始 PDF 不進 git（`.gitignore` 排除 `data/pdfs/`、`data/pdfs_*/`、`*.pdf`），保留樣本的 `data/holdout_*` 也已排除。`data/` 的其他檔案**沒有**被排除，README 寫的「`data/` 不進 git」與實際不符：`records.jsonl`、`screen.jsonl` 等已在版本控制中，且含主持人姓名。新增或更新 `data/` 檔案前，先向使用者確認是否要提交。commit 時要逐檔指定，不要用 `git add -A` 或 `git add data`。
 - 分支上的 `data/records.jsonl` 只有試抓的 30 筆；完整清單是 11,872 筆。執行 checkout、restore、stash、pull 或 merge 前，先確認不會蓋掉本機的完整版。
