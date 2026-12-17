@@ -5,3 +5,5 @@ data/pdfs_*/
 __pycache__/
 *.state.json
 data/holdout_*
+data/format_pilot_*
+data/text_format_pilot/
