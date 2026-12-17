@@ -437,7 +437,7 @@ def cmd_abstracts(a):
     """下載 PDF 到記憶體 → 抽計畫編號、中英文摘要、關鍵詞 → 以標題＋摘要判斷研究取向。
        只有 --keep 指定的類別才把 PDF 存到硬碟（供後續全文的設計—模型編碼）。"""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
-    from method_screen import pdf_text, extract_report, classify, load_cues
+    from method_screen import pdf_text, extract_report, classify, load_cues, stale_versions, EXTRACT_VERSION
 
     cues = load_cues()
     keep = set() if a.no_pdf or (a.keep or "").strip().lower() in ("", "none") else \
@@ -450,13 +450,17 @@ def cmd_abstracts(a):
     pdf_dir = Path(a.pdf_dir)
     if keep:
         pdf_dir.mkdir(parents=True, exist_ok=True)
-    done = set()
+    done, prev = set(), []
     if out.exists():
         for l in out.read_text(encoding="utf-8").splitlines():
             if l.strip():
                 j = json.loads(l)
+                prev.append(j)
                 if not j.get("error"):  # 失敗的下次重試
                     done.add(j["id"])
+    if stale := stale_versions(prev):
+        sys.exit(f"{out} 含舊版擷取結果 {sorted(map(str, stale))}，目前規則為 {EXTRACT_VERSION}；"
+                 "請換 --out 或移走舊檔，避免新舊規則混在同一檔。")
     recs, todo = load_todo(a)
     todo = [r for r in todo if r["id"] not in done]
     if a.limit:

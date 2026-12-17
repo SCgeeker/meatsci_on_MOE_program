@@ -1,0 +1,75 @@
+"""保留樣本抽樣的測試（資料為虛構）。"""
+import sys
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
+import holdout_sample as hs  # noqa: E402
+
+AS_OF = date(2026, 12, 17)
+RECS = [{"id": f"{y}-{i}", "projectYear": y, "publishDate": "2020/01/01"} for y in (107, 108) for i in range(20)]
+RECS += [{"id": "future", "projectYear": 108, "publishDate": "2027/08/01"}, {"id": "nodate", "projectYear": 108, "publishDate": None}]
+
+
+def screened(n_inf=50, n_other=50, **kw):
+    rows = [{"id": f"i{i}", "projectYear": 110, "method_label": "inferential", "extract_version": "v"} for i in range(n_inf)]
+    return rows + [{"id": f"d{i}", "projectYear": 110, "extract_version": "v",
+                    "method_label": ("descriptive", "unclear", "qualitative")[i % 3]} for i in range(n_other)]
+
+
+def test_pool_excludes_seen_and_unpublished():
+    seen = {"107-0", "108-3"}
+    pool = hs.draw_pool(RECS, seen, per_year=18, seed=1, as_of=AS_OF)
+    ids = [r["id"] for r in pool]
+    assert len(ids) == len(set(ids)) == 36
+    assert not set(ids) & (seen | {"future", "nodate"})
+    assert {y: sum(r["projectYear"] == y for r in pool) for y in (107, 108)} == {107: 18, 108: 18}
+
+
+def test_pool_is_reproducible_and_seeded():
+    a, b, c = (hs.draw_pool(RECS, set(), 5, s, AS_OF) for s in (1, 1, 2))
+    assert a == b != c
+    assert hs.draw_pool(RECS[::-1], set(), 5, 1, AS_OF) == a  # 不受清單順序影響
+
+
+def test_pool_refuses_when_a_year_is_short():
+    with pytest.raises(SystemExit, match="107"):
+        hs.draw_pool(RECS, set(), 21, 1, AS_OF)
+
+
+def test_sample_sizes_and_weights():
+    s = hs.draw_sample(screened(50, 80), n_other=40, n_inferential=20, seed=1, version="v")
+    g = {k: [r for r in s if r["stratum"] == k] for k in ("inferential", "other")}
+    assert {k: len(v) for k, v in g.items()} == {"inferential": 20, "other": 40}
+    assert all(r["method_label"] == "inferential" for r in g["inferential"])
+    assert all(r["method_label"] != "inferential" for r in g["other"])
+    assert {r["weight"] for r in g["inferential"]} == {2.5} and {r["weight"] for r in g["other"]} == {2.0}
+    assert len({r["id"] for r in s}) == 60
+
+
+def test_sample_order_does_not_reveal_stratum():
+    s = [r["stratum"] for r in hs.draw_sample(screened(), 40, 20, 1, "v")]
+    assert s != sorted(s) and s != sorted(s, reverse=True)
+
+
+def test_sample_refuses_other_rule_versions_and_short_strata():
+    rows = screened()
+    rows[0]["extract_version"] = "old"
+    with pytest.raises(SystemExit, match="old"):
+        hs.draw_sample(rows, 40, 20, 1, "v")
+    with pytest.raises(SystemExit, match="other"):
+        hs.draw_sample(screened(50, 10), 40, 20, 1, "v")
+
+
+def test_failed_downloads_are_not_sampled():
+    rows = screened(20, 40) + [{"id": "bad", "error": "x"}]
+    assert "bad" not in {r["id"] for r in hs.draw_sample(rows, 40, 20, 1, "v")}
+
+
+def test_blind_sheet_has_no_labels():
+    sheet = hs.blind_rows(hs.draw_sample(screened(), 40, 20, 1, "v"))
+    assert len(sheet) == 60
+    assert set(sheet[0]) == {"no", "pdf", "has_inferential", "evidence_page", "note"}
+    assert {v for r in sheet for k, v in r.items() if k not in ("no", "pdf")} == {""}
