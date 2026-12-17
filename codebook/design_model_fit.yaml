@@ -8,9 +8,10 @@
 # 修改關鍵字或規則時請在 changelog 記錄；這些選擇本身也是 multiverse 的一個維度
 # （見 docs/research_plan.md §5）。
 
-version: "0.1"
+version: "0.1.1"
 changelog:
   - "0.1 初版：依常見教學實踐量化設計（前後測、準實驗、原班級）擬定"
+  - "0.1.1 method_screen：收緊 quant_inferential（多層次、迴歸、顯著性、相關分析、significan 需有統計語境）；新增 stat_tests（兩處共用的檢定名稱）與 body_screen，比對方法起點至參考文獻的檢定用語。依 107–113 年度 56 份格式試抓修訂"
 
 design_cues:
   pre_post: ['前測', '後測', '前後測', 'pre-?test', 'post-?test']
@@ -127,15 +128,35 @@ method_screen:
                'pre-?test', 'post-?test', 'questionnaire', 'survey', 'Likert']
   quant_descriptive: ['描述性?統計', '平均數', '標準差', '百分比', '次數分配', '平均分數', '得分平均',
                       'descriptive statistic', 'mean score']
-  quant_inferential: ['t\s*檢定', '成對樣本', '獨立樣本', '相依樣本', '變異數分析', '共變數', '迴歸', '回歸',
-                      '相關分析', '皮爾森', '卡方', '顯著差異', '顯著水準', '達(統計)?顯著', '顯著性', '無母數', 'Wilcoxon', 'Mann[- ]Whitney', '結構方程',
-                      '階層線性', '多層次', '效果量', '統計檢定',
-                      'ANOVA', 'ANCOVA', 'MANOVA', 't-test', 'regression', 'significan', 'effect size',
-                      'p\s*[<＜=＝≦≤]\s*0?\.\d', 'Cohen']
+  # 另併入 stat_tests；此處只放方法段落專用的寫法
+  quant_inferential: ['進行相關分析', '顯著差異', '達(到)?(統計)?(上)?(的)?顯著(?!(的|地)?(提升|進步|成效|改善|成長))',
+                      '顯著性\s*差異', '統計檢定', 'regression (analysis|model|coefficient)', 'linear regression',
+                      'statistical(ly)? significan', 'significan(t|ce) (difference|level)', 'significantly differ']
   qual: ['質性', '訪談', '焦點團體', '觀察紀錄', '觀察記錄', '課堂觀察', '反思日誌', '反思記錄', '省思', '學習日誌',
          '文件分析', '內容分析', '主題分析', '敘事', '個案研究', '開放式問題', '開放式問卷', '回饋單', '學習單',
          'qualitative', 'interview', 'focus group', 'thematic', 'reflective journal', 'case study',
          'content analysis', 'narrative']
+
+# 檢定名稱與統計量寫法：method_screen.quant_inferential 與 body_screen.strict 共用，只在這裡維護
+# 「回歸」常是一般用語（逐步回歸實體授課），故除線性／邏輯斯外，後面須接統計用詞；「迴歸」較寬
+stat_tests: ['(?<![A-Za-z])[tFZ]\s*-?(檢定|考驗)', '(?<![A-Za-z])t-?\s?test', '(成對|配對|獨立|相依|單一)樣本',
+             '(paired|independent)[- ]samples?', '變異數分析', '[單雙二三多]因子變異數', '共變數', '重複量數', '路徑分析', '(迴歸|回歸)(分析|模型|模式|係數|方程)',
+             '(線性|邏輯斯|羅吉斯)\s*(迴歸|回歸)', '(多元|階層|逐步)\s*(迴歸|回歸(檢驗|檢定|預測|法))',
+             '相關係數', '(積差|等級|典型|淨|偏)相關', '皮爾[森遜]', 'Pearson', 'Spearman', '魏克[森遜]', '曼[-– ]?惠特尼', '卡方', 'chi-?\s?square', 'McNemar',
+             '無母數', 'Wilcoxon', 'Mann\s*[-–—]?\s*Whitney', 'Kruskal', 'Friedman', 'AN(C)?OVA', 'MANOVA', '結構方程', 'PLS-?\s?SEM',
+             '階層線性', '多層次\s*(線性|模型|模式|分析|迴歸|回歸)', '顯著水準',
+             '顯著性\s*(檢定|考驗|水準|[為=:(]?\s*[<>=]?\s*0?\.\d)', '效果量', 'effect size', "Cohen'?s?\\s*(d|f|kappa|κ)(?![A-Za-z])",
+             '(?<![A-Za-z])p\s*值?\s*[皆均都]?\s*([<>=≦≤≧≥]|為|小於|大於)\s*0?\.\d', '(?<![A-Za-z0-9&])[tFZ]\s*值\s*[為=:]?\s*[-−]?\d*\.\d',
+             '(?<![A-Za-z0-9&])[tF]\s*\(\s*\d+(\.\d+)?\s*(,\s*\d+(\.\d+)?\s*)?\)\s*=\s*[-−]?\s*\d*\.?\d',
+             '(?<![A-Za-z])Sig\.\s*(\(|[<>=]?\s*0?\.\d)']
+
+# 方法起點至參考文獻之間的統計用語，比對 stat_snippets：
+#   strict（併入 stat_tests）寫明檢定、p 值或效果量；weak 只寫「(無)顯著差異」而未說明檢定（篩選寧可多留，另於 inferential_basis 標示）
+# 「顯著提升」「顯著進步」屬口語，兩者都不收。
+body_screen:
+  strict: ['雙尾', '單尾']
+  weak: ['顯著(性)?(的)?(正向?|負向?)?(的)?(差異|相關|影響|預測)', '差異(性)?(達)?顯著', '達\s*0?\.\d+\s*(的)?顯著', '顯著(高|低|優|大|小|多|少)於', '差異[^。,;]{0,6}(不|未|無|沒有)[^。,;]{0,4}顯著',
+         '統計(上)?(的)?顯著', '達(到)?(統計)?(上)?(的)?顯著(?!(的|地)?(提升|進步|成效|改善|成長))', 'significant(ly)? differ']
 
 # 設計類型初判：依序比對，第一個命中者為 design_guess（全部命中的另列在 design_cues）
 design_guess:
