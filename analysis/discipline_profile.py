@@ -98,9 +98,16 @@ def last_match(pattern: str, text: str) -> int | None:
     return ms[-1].start() if ms else None
 
 
+TOC_LINE = re.compile(r"\.{4,}|…|·{3,}|p\.?\s*\d+\s*$")
+
+
 def first_match(pattern: str, text: str) -> int | None:
-    m = re.search(pattern, text)
-    return m.start() if m else None
+    """第一個不是目錄行（點線或頁碼結尾）的標題位置。"""
+    for m in re.finditer(pattern, text):
+        end = text.find("\n", m.start())
+        if not TOC_LINE.search(text[m.start() : end if end != -1 else len(text)]):
+            return m.start()
+    return None
 
 
 def features(texts: list[str], imgs: list[int]) -> dict:
