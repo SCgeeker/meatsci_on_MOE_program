@@ -1,21 +1,54 @@
 # 人工編碼本 v0.2 草案：共通核心＋設計類型分支（PI 於 2026-12-17 選定結構 C）
 #
-# 依據：docs/discipline_profile.md（保留樣本 60 份的學門比較）。
+# 依據：docs/discipline_profile.md（保留樣本 60 份的學門比較）、docs/precheck_adaptation.md（PreCheck 評判原則的轉用，PI 已決定方向）。
 # 狀態：草案，未經試編。須另抽約 40 份報告試編、計算 Krippendorff's α、修訂後再到 OSF 登錄。
 # 保留樣本 60 份用於設計本草案，不能再用來驗證它。
 # 本檔只定義人工編碼欄位，程式不讀取；凍結的 codebook/design_model_fit.yaml（0.1.1）不動。
 #
 # 編碼順序：
-#   1. 共通核心（所有報告）
-#   2. 依 core.design.design_type 進入一個分支，填該分支欄位並判定符合度
-#      design_type 單選；同時符合多個設計時，依 design_priority 由上而下取第一個
-#   3. 分支判斷本身要先計算 α；不一致者討論定案後才進分支
+#   1. 共通核心的 report_meta、inclusion、outcome、design（所有報告）
+#   2. has_quant_component = inferential 者：選定焦點主張（focal）。兩位人工各自完成並鎖定，
+#      先算一致率，討論出共同的焦點主張後，再各自編後面的欄位（precheck_adaptation.md §3）
+#   3. 透明度欄位（reporting）：inferential 者針對焦點主張判斷；其他報告只填適用的項目
+#   4. 依 design_type 進入一個分支，先判 fit_assessable，可判者再判 design_model_fit
+#   5. 焦點主張、設計類型的一致率先算，再算各項目的 α
 
 version: "0.2-draft"
 changelog:
   - "0.2-draft 由 v0.1 manual_coding 改為共通核心＋設計分支；新增歷史對照、單一受試者設計、作品評分與通過率等成果類型、R8–R11 候選規則、範本年度與圖片統計表欄位"
   - "0.2-draft 依 PR #1 審查補齊：R6、R7 改為共通核心規則；新增 other 分支與設計優先順序；檢定報告完整度拆成四欄"
+  - "0.2-draft 依 docs/precheck_adaptation.md：透明度欄位改用五值編碼、等級由程式換算；新增編碼員定義、焦點主張、fit_assessable；前提檢定與操弄檢核各縮為一欄；新增 D2、D4、D5、D8 項目與分析完整性；附刪減建議"
 
+# ---------------------------------------------------------------------------
+# 編碼員（precheck_adaptation.md §5.6）
+coders:
+  H1: {type: human, who: PI, role: 獨立編碼、參與討論定案}
+  H2: {type: human, who: 第二位編碼員（人選待定）, role: 獨立編碼、參與討論定案}
+  A1: {type: ai_agent, who: 模型與版本於 OSF 登錄前固定, role: 獨立編碼；不參與定案，不可取代人工}
+  rules:
+    - 三份編碼各自鎖定前互相看不到；A1 用全新工作階段，只提供 PDF 與本編碼本
+    - H1 與 H2 先討論定案並鎖定，之後才可看 A1；人工因 A1 回查原文而更正時，保留原始編碼並記錄原因
+    - 主要的 Krippendorff's α 只用 H1 與 H2 計算；A1 與人工定案的一致性另外報告，不併入同一個 α
+    - A1 獨立選定一次焦點主張以計算一致性，之後改用人工定案的焦點主張編其餘欄位
+    - A1 必須讀 PDF 頁面影像，不能只用擷取文字（統計表常是圖片）
+    - 記錄 A1 的模型版本、提示詞與編碼日期；引文逐字核對；等級換算由程式完成
+
+# ---------------------------------------------------------------------------
+# 透明度欄位的編碼值（precheck_adaptation.md §5.1）
+# 判準：獨立讀者能否從報告得知作者實際做了什麼。看有沒有講清楚，不看做得好不好。
+transparency_values:
+  explicit: 明確。兩位讀者會得到相同的理解
+  vague: 含糊。有針對該項目的文字，但不明確（例如只寫「進行統計分析」「有效樣本」而無細節）
+  absent: 未寫。完全沒有針對該項目的文字
+  unverifiable: 無法查證。寫「詳見附件」等，但所指文件不在報告內
+  NA: 不適用
+conventions:
+  - 每項記 evidence_page（PDF 頁碼）；explicit 與 vague 另記 evidence_quote（逐字摘錄）
+  - 鄰近內容不算數：出席率不算實施忠實度；課程滿意度不算操弄檢核；量表信度不算前提檢定
+  - 只在成果章或結論才出現的說明照常計入透明度，但不算「事先定義」焦點指標
+  - 報告沒寫只代表讀者無法查核，不代表作者沒做；這些報告也沒有被要求預註冊
+
+# ---------------------------------------------------------------------------
 core:
   report_meta:
     project_id: 計畫編號
@@ -25,46 +58,109 @@ core:
     school_type: 學校類型
   inclusion:
     has_quant_component: [inferential, descriptive_only, planned_not_executed, none]
-    # planned_not_executed：方法寫了檢定，結果未執行（例如原訂成對 t 檢定但資料不足）
+    # planned_not_executed：方法寫了檢定，結果全部未執行（例如原訂成對 t 檢定但資料不足）
+    # 部分執行者記為 inferential，缺的部分由 reporting.analyses_reported_as_planned 記錄
   outcome:
     outcome_types: 多選 [test_score, scale_multiitem, single_likert_item, product_rubric, skill_checklist,
                          physical_performance, pass_rate, learning_analytics, qualitative_only]
-    primary_outcome_type: 同上，單選（作者主要用來宣稱成效者）
+    primary_outcome_type: 同上，單選
+    # 與焦點主張的關係：inferential 者填焦點主張所用測量的類型（由 focal 決定，不另行判斷）；
+    #   其他報告填作者主要用來宣稱教學成效的測量類型
     n_raters: 整數；作品、技能檢核或評分規準有評分者時填，否則 NA
-    rater_agreement_reported: [yes, no, NA]
+    rater_agreement_reported: transparency_values   # 無評分者時 NA
   design:
     design_type: [two_group_concurrent, historical_cohort, one_group_prepost, repeated_3plus,
                   single_subject, correlational, survey_posttest_only, qualitative_only, other]
     # two_group_concurrent：同學期有實驗組與對照組；historical_cohort：與往年或前一學期班級比較
-    n_timepoints: 整數（主要結果的測量次數）；與 design_type 並存，例如兩組且測三次
+    # 單選；同時符合多個時依 design_priority。inferential 者依焦點主張的設計判斷
+    n_timepoints: 整數（焦點結果的測量次數）；與 design_type 並存，例如兩組且測三次
     assignment_unit: [student, group, class, none]
-    n_participants: 分析樣本數
+    n_participants: 分析樣本數（整數；報告未寫填 NA）
     n_units_analysed: 分析單位的數目（以小組或班級為單位時填組數或班數）
+
+  # 焦點主張（precheck_adaptation.md §3）：只在 has_quant_component = inferential 時填，其他報告填 NA
+  focal:
+    focal_indicator_defined: [explicit, vague, absent, NA]
+    #   explicit：方法章或更前面指明用哪一個測量判斷教學成效
+    #   vague：只說「學習成效」之類的構念，或列出多個指標而沒說何者為主
+    #   absent：成果章之前沒有說明用什麼判斷成效
+    focal_claim_source: [defined, first_rq, first_result, NA]
+    #   defined：定義為 explicit 時，採用該指標的推論統計結果；指明多個主要指標時取最先列出者
+    #   first_rq：沒有明確定義，或定義的指標沒做推論統計時，取對應第一個研究問題的推論統計結果
+    #   first_result：仍無法決定時，取成果章最先出現的推論統計結果
+    focal_indicator_tested: [yes, no, NA]   # 明確定義的指標是否真的做了推論統計；非 explicit 時 NA
+    focal_claim_quote: 逐字摘錄焦點主張
+    focal_claim_page: PDF 頁碼
+
+  # 透明度（RQ2）：值皆為 transparency_values。inferential 者針對焦點主張判斷
   reporting:
-    n_reported: [yes, no]
-    # 檢定報告完整度：has_quant_component = inferential 時逐項填，否則 NA
-    #   依保留樣本複核（docs/holdout_results.md），單一的「寫明／只說顯著」欄位難以一致，故拆成四欄
-    test_name_reported: [yes, no, NA]        # 寫出是哪一種檢定或模型（例如「獨立樣本 t 檢定」）
-    test_statistic_reported: [yes, no, NA]   # 寫出統計量的值（t、F、χ²、r、β 等）
-    df_reported: [yes, no, NA]               # 寫出自由度；統計量本身沒有自由度者（如 r 只報 n）填 NA
-    results_interpreted_in_text: [yes, no, NA]  # 內文說明結果的方向與意義，而不只貼統計報表或只說是否達顯著
-    stats_in_images: [yes, no]  # 統計表只以圖片呈現，文字擷取不到
-    exact_p_reported: [yes, no, NA]
-    effect_size_reported: [yes, no, NA]
-    ci_reported: [yes, no, NA]
-    reliability_reported: [yes, no, NA]
-    assumptions_checked: [yes, partial, no, NA]
+    # D2 樣本數
+    enrolled_n_reported: transparency_values        # 修課人數
+    analysed_n_reported: transparency_values        # 納入焦點分析的人數
+    n_difference_explained: transparency_values     # 修課與分析人數的差額；無差額時 NA
+    # D3 前提檢定（只留一欄）
+    assumptions_checked: transparency_values        # 檢查哪些前提、怎麼查、不符時怎麼辦；量表信度不算
+    # D4 排除與缺失
+    exclusion_reported: transparency_values         # 排除條件（例如無效問卷的定義）
+    missing_data_handled_reported: transparency_values  # 缺漏資料的處理
+    prepost_matching_reported: transparency_values  # 前後測能否配對、如何配對；非重複測量設計 NA
+    # D5 變項與計分（「多個結果中何者為主」已由 focal_indicator_defined 涵蓋，不重複設欄）
+    measure_reported: transparency_values           # 焦點測量的工具（題目、來源或附件）
+    scoring_reported: transparency_values           # 分數怎麼算（加總、平均、評分規準）
+    # D6 操弄檢核（只留一欄）
+    implementation_checked: transparency_values     # 是否查核教學依設計實施；出席率、滿意度不算
+    # D7 檢定報告完整度四欄（依保留樣本 test_named 複核拆分）
+    test_name_reported: transparency_values         # 寫出是哪一種檢定或模型（含配對或獨立）
+    test_statistic_reported: transparency_values    # 寫出統計量的值（t、F、χ²、r、β 等）
+    df_reported: transparency_values                # 寫出自由度；統計量本身沒有自由度者（如 r 只報 n）NA
+    results_interpreted_in_text: transparency_values  # 內文說明結果的方向與意義，而不只貼報表或只說是否顯著
+    # 統計結果
+    exact_p_reported: transparency_values
+    effect_size_reported: transparency_values
+    ci_reported: transparency_values
+    reliability_reported: transparency_values       # 多題量表時；非量表 NA
+    # D8 推論準則
+    alpha_level_reported: transparency_values       # 顯著水準
+    tails_reported: transparency_values             # 單尾或雙尾
+    multiplicity_reported: transparency_values      # 多重比較的處理；只有一個檢定時 NA
+    inconsistent_results_reported: transparency_values  # 多個結果不一致時如何下結論；只有一個結果時 NA
+    # 計畫與執行：同一份報告內方法章與成果章是否一致（只能稱「報告內部一致」，不可稱為偏離原計畫）
+    analyses_reported_as_planned: [all_reported, missing_explained, missing_unexplained, NA]
+    # 事實欄位：維持原選項
+    stats_in_images: [yes, no]                      # 統計表只以圖片呈現，文字擷取不到
     ethics_review_or_consent: [irb, consent_only, none_stated]
     causal_language: [strong, hedged, none]
+
   fit_judgement:
-    # 只在 has_quant_component = inferential 時填；判準依所屬分支
+    # 只在 has_quant_component = inferential 時填；針對焦點主張，判準依所屬分支
+    fit_assessable: [assessable, not_assessable, NA]
+    fit_not_assessable_reason: 多選 [design_unclear, unit_unclear, test_unnamed, pairing_unclear]
+    #   設計、分析單位、檢定名稱、配對或獨立，任一項不足以辨認時填 not_assessable
     design_model_fit: [0, 1, 2, NA]   # 0 嚴重不符、1 可修正的瑕疵、2 符合
+    #   fit_assessable = not_assessable 時一律填 NA 並註明原因，不可記為 0
     fit_rationale: 文字，引用分支規則代碼
 
+# ---------------------------------------------------------------------------
+# 維度等級：由程式換算，編碼員不直接給總評（precheck_adaptation.md §5.1）
+#   必填項目全部 explicit = 完整；全部 absent = 沒有；其餘 = 部分
+#   NA 不計入；unverifiable 主要分析視同 vague，另做敏感度分析（視同 absent／排除）
+#   不計算跨維度總分
+dimensions:
+  D2_sample_size: [enrolled_n_reported, analysed_n_reported, n_difference_explained]
+  D3_assumptions: [assumptions_checked]
+  D4_exclusion_missing: [exclusion_reported, missing_data_handled_reported, prepost_matching_reported]
+  D5_measures: [measure_reported, scoring_reported]
+  D6_implementation: [implementation_checked]
+  D7_test_reporting: [test_name_reported, test_statistic_reported, df_reported, results_interpreted_in_text]
+  D8_inference_criteria: [alpha_level_reported, tails_reported, multiplicity_reported, inconsistent_results_reported]
+  results: [exact_p_reported, effect_size_reported, ci_reported]
+
 # 共通核心規則：不分分支，依核心欄位判定（取代 0.1.1 的 R6、R7 自動旗標）
+#   主要分析：值為 absent 時成立；vague 不成立，但在 multiverse「有報告的門檻 = 只算明確」時成立
+#   unverifiable：主要分析視同 vague（不成立）；敏感度分析視同 absent（成立）或排除
 core_rules:
-  R6_no_effect_size: has_quant_component = inferential 且 effect_size_reported = no
-  R7_likert_without_reliability: outcome_types 含 scale_multiitem 或 single_likert_item、做了推論統計，且 reliability_reported = no
+  R6_no_effect_size: has_quant_component = inferential 且 effect_size_reported = absent
+  R7_likert_without_reliability: outcome_types 含 scale_multiitem 或 single_likert_item、焦點主張做了推論統計，且 reliability_reported = absent
 
 # design_type 的判斷順序：同時符合多個時，取最上面的一個；其餘特徵由 n_timepoints 等並存欄位記錄
 design_priority:
@@ -78,6 +174,7 @@ design_priority:
   - qualitative_only
   - other
 
+# 分支：事實欄位（不用 transparency_values），描述焦點主張的分析
 branches:
   two_group_concurrent:
     fields:
@@ -87,6 +184,7 @@ branches:
       clustering_handled: [multilevel, cluster_robust_se, aggregated_to_cluster, ignored, NA]
       n_clusters_per_arm: 整數
     rules: [R1_baseline_ignored, R2_difference_in_significance, R3_ancova_slopes_unchecked, R4_cluster_ignored, R9_few_units]
+    # R3 不另設斜率同質欄位（前提檢定只留 assumptions_checked）；由編碼員在 fit_rationale 判斷
   historical_cohort:
     fields:
       same_measure_across_cohorts: [yes, no, unclear]   # 前後屆是否用相同測驗或評分標準
@@ -124,8 +222,8 @@ branches:
       design_description: 文字，描述設計（分組、測量時點、比較基準）
       nearest_branch: 最接近的分支名稱，沒有則填 none
     rules: []   # 套用 nearest_branch 的規則；none 時只套共通核心規則
-    # design_model_fit 仍填 0/1/2，但 fit_rationale 必須說明判準；兩位編碼員都判 other 的報告
-    # 在試編後逐一檢視，決定是否新增分支
+    # design_model_fit 仍填 0/1/2（或 fit_assessable = not_assessable 時 NA），fit_rationale 必須說明判準；
+    # 兩位編碼員都判 other 的報告在試編後逐一檢視，決定是否新增分支
 
 # 新增候選規則（人工確認用，不是自動判定）
 new_rules:
@@ -133,3 +231,14 @@ new_rules:
   R9_few_units: 以小組或班級為分析單位且單位數極少，或以學生為單位但每組只有 1–2 班，處理效果與班級效果無法分離
   R10_cohort_confound: 與往年班級比較，未說明或未處理屆別間的差異（測驗、學生程度、教師經驗）
   R11_causal_from_correlation: 只有相關或迴歸，結論卻寫成教學造成改變
+
+# ---------------------------------------------------------------------------
+# 刪減建議（供 PI 決定）：透明度欄位目前 23 個（reporting 22 個＋rater_agreement_reported），
+# 以下可先刪或合併，最多減為 17 個
+deletion_proposals:
+  - tails_reported: 單雙尾在教學報告中極少寫（保留樣本線索 4/19），對結論影響小；可刪，或併入 alpha_level_reported
+  - inconsistent_results_reported: 每份只評一個焦點主張後，多數報告會是 NA
+  - ci_reported: 預期幾乎全為 absent，α 可能無法計算；可只在試編時記錄次數再決定
+  - exclusion_reported 與 missing_data_handled_reported: 報告常寫在同一句（「排除漏答問卷」），可合併為一欄
+  - n_difference_explained: 只在修課與分析人數不同時才有意義；可刪，由前兩欄的數字差推得
+  - rater_agreement_reported: 只適用作品與技能型測量，份數可能太少，試編後再決定
