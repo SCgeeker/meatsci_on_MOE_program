@@ -47,6 +47,11 @@ FIELDS = ["id", "projectYear", "domainName", "totalYear", "schoolType", "schoolN
           "teacherName", "teacherJobTitle", "projectName", "publishDate", "status", "excellentPlanYear"]
 
 
+def read_jsonl(p: Path) -> list[dict]:
+    """只以 \\n 分行：str.splitlines() 也會在 U+2028、U+0085 斷行，把一筆切成兩行。"""
+    return [json.loads(l) for l in p.read_text(encoding="utf-8").split("\n") if l.strip()]
+
+
 # --------------------------------------------------------------------------- RSC 解析
 def rsc_text_from_html(html: str) -> str:
     """把 HTML 中所有 self.__next_f.push([1,"..."]) 的字串解碼後串起來。"""
@@ -293,13 +298,8 @@ def cmd_crawl(a):
     """分頁網址 ?page=N 有效（discover 2026-12 確認），故直接逐頁 GET，可任意續傳。"""
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    seen = set()
-    if out.exists():
-        for line in out.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                seen.add(json.loads(line)["id"])
-    done_pages = {json.loads(l)["_page"] for l in out.read_text(encoding="utf-8").splitlines()
-                  if l.strip()} if out.exists() else set()
+    prev = read_jsonl(out) if out.exists() else []
+    seen, done_pages = {r["id"] for r in prev}, {r["_page"] for r in prev}
     if seen and not a.resume:
         sys.exit(f"{out} 已有 {len(seen)} 筆；要接續請加 --resume，要重抓請先刪除該檔。")
 
@@ -352,12 +352,10 @@ UPLOAD_DATE_RE = re.compile(r"/achievementFile_report/(\d{8})/")
 
 def load_todo(a) -> tuple[list[dict], list[dict]]:
     recs, ids = [], set()
-    for l in Path(a.records).read_text(encoding="utf-8").splitlines():
-        if l.strip():
-            r = json.loads(l)
-            if r["id"] not in ids:
-                ids.add(r["id"])
-                recs.append(r)
+    for r in read_jsonl(Path(a.records)):
+        if r["id"] not in ids:
+            ids.add(r["id"])
+            recs.append(r)
     today = date.today()
 
     def public(r):
@@ -450,14 +448,8 @@ def cmd_abstracts(a):
     pdf_dir = Path(a.pdf_dir)
     if keep:
         pdf_dir.mkdir(parents=True, exist_ok=True)
-    done, prev = set(), []
-    if out.exists():
-        for l in out.read_text(encoding="utf-8").splitlines():
-            if l.strip():
-                j = json.loads(l)
-                prev.append(j)
-                if not j.get("error"):  # 失敗的下次重試
-                    done.add(j["id"])
+    prev = read_jsonl(out) if out.exists() else []
+    done = {j["id"] for j in prev if not j.get("error")}  # 失敗的下次重試
     if stale := stale_versions(prev):
         sys.exit(f"{out} 含舊版擷取結果 {sorted(map(str, stale))}，目前規則為 {EXTRACT_VERSION}；"
                  "請換 --out 或移走舊檔，避免新舊規則混在同一檔。")

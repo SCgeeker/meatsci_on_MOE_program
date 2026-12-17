@@ -41,7 +41,7 @@ YEARS = range(107, 115)
 
 
 def read_jsonl(p: Path) -> list[dict]:
-    return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return [json.loads(l) for l in p.read_text(encoding="utf-8").split("\n") if l.strip()]
 
 
 def seen_ids(data: Path = DATA) -> set[str]:

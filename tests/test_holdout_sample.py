@@ -92,3 +92,10 @@ def test_blind_sheet_has_no_labels():
     assert set(sheet[0]) == {"no", "pdf", "has_inferential", "test_named", "evidence_page", "note"}
     assert {v for r in sheet for k, v in r.items() if k not in ("no", "pdf")} == {""}
     assert [r["pdf"] for r in sheet[:2]] == ["01.pdf", "02.pdf"]  # 檔名不含年度與 id
+
+
+def test_read_jsonl_keeps_unicode_line_separators(tmp_path):
+    """PDF 文字可能含 U+2028、U+0085；str.splitlines() 會把一筆切成兩行。"""
+    p = tmp_path / "a.jsonl"
+    p.write_text('{"t": "甲\u2028乙\u0085丙"}\n{"t": "丁"}\n', encoding="utf-8")
+    assert [r["t"] for r in hs.read_jsonl(p)] == ["甲\u2028乙\u0085丙", "丁"]
