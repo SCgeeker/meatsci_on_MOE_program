@@ -8,11 +8,13 @@
 # 編碼順序：
 #   1. 共通核心（所有報告）
 #   2. 依 core.design.design_type 進入一個分支，填該分支欄位並判定符合度
+#      design_type 單選；同時符合多個設計時，依 design_priority 由上而下取第一個
 #   3. 分支判斷本身要先計算 α；不一致者討論定案後才進分支
 
 version: "0.2-draft"
 changelog:
-  - "0.2-draft 由 v0.1 manual_coding 改為共通核心＋設計分支；新增歷史對照、單一受試者設計、作品評分與通過率等成果類型、R8–R10 候選規則、範本年度與圖片統計表欄位"
+  - "0.2-draft 由 v0.1 manual_coding 改為共通核心＋設計分支；新增歷史對照、單一受試者設計、作品評分與通過率等成果類型、R8–R11 候選規則、範本年度與圖片統計表欄位"
+  - "0.2-draft 依 PR #1 審查補齊：R6、R7 改為共通核心規則；新增 other 分支與設計優先順序；檢定報告完整度拆成四欄"
 
 core:
   report_meta:
@@ -34,11 +36,18 @@ core:
     design_type: [two_group_concurrent, historical_cohort, one_group_prepost, repeated_3plus,
                   single_subject, correlational, survey_posttest_only, qualitative_only, other]
     # two_group_concurrent：同學期有實驗組與對照組；historical_cohort：與往年或前一學期班級比較
+    n_timepoints: 整數（主要結果的測量次數）；與 design_type 並存，例如兩組且測三次
     assignment_unit: [student, group, class, none]
     n_participants: 分析樣本數
     n_units_analysed: 分析單位的數目（以小組或班級為單位時填組數或班數）
   reporting:
     n_reported: [yes, no]
+    # 檢定報告完整度：has_quant_component = inferential 時逐項填，否則 NA
+    #   依保留樣本複核（docs/holdout_results.md），單一的「寫明／只說顯著」欄位難以一致，故拆成四欄
+    test_name_reported: [yes, no, NA]        # 寫出是哪一種檢定或模型（例如「獨立樣本 t 檢定」）
+    test_statistic_reported: [yes, no, NA]   # 寫出統計量的值（t、F、χ²、r、β 等）
+    df_reported: [yes, no, NA]               # 寫出自由度；統計量本身沒有自由度者（如 r 只報 n）填 NA
+    results_interpreted_in_text: [yes, no, NA]  # 內文說明結果的方向與意義，而不只貼統計報表或只說是否達顯著
     stats_in_images: [yes, no]  # 統計表只以圖片呈現，文字擷取不到
     exact_p_reported: [yes, no, NA]
     effect_size_reported: [yes, no, NA]
@@ -52,11 +61,29 @@ core:
     design_model_fit: [0, 1, 2, NA]   # 0 嚴重不符、1 可修正的瑕疵、2 符合
     fit_rationale: 文字，引用分支規則代碼
 
+# 共通核心規則：不分分支，依核心欄位判定（取代 0.1.1 的 R6、R7 自動旗標）
+core_rules:
+  R6_no_effect_size: has_quant_component = inferential 且 effect_size_reported = no
+  R7_likert_without_reliability: outcome_types 含 scale_multiitem 或 single_likert_item、做了推論統計，且 reliability_reported = no
+
+# design_type 的判斷順序：同時符合多個時，取最上面的一個；其餘特徵由 n_timepoints 等並存欄位記錄
+design_priority:
+  - single_subject          # 單一受試者設計自成一套分析邏輯
+  - two_group_concurrent    # 有同期對照組者優先，即使測量三次以上（以 n_timepoints 記錄）
+  - historical_cohort
+  - repeated_3plus          # 單組、測量三次以上
+  - one_group_prepost
+  - correlational
+  - survey_posttest_only
+  - qualitative_only
+  - other
+
 branches:
   two_group_concurrent:
     fields:
       baseline_adjusted: [yes, no, NA]
       interaction_tested: [yes, no, NA]     # 組別×時間
+      multiplicity_handled: [yes, no, NA]   # n_timepoints ≥ 3 或多個結果變項時
       clustering_handled: [multilevel, cluster_robust_se, aggregated_to_cluster, ignored, NA]
       n_clusters_per_arm: 整數
     rules: [R1_baseline_ignored, R2_difference_in_significance, R3_ancova_slopes_unchecked, R4_cluster_ignored, R9_few_units]
@@ -92,6 +119,13 @@ branches:
   qualitative_only:
     fields: {}
     rules: []   # 不判 design_model_fit，只編共通核心的透明度欄位
+  other:
+    fields:
+      design_description: 文字，描述設計（分組、測量時點、比較基準）
+      nearest_branch: 最接近的分支名稱，沒有則填 none
+    rules: []   # 套用 nearest_branch 的規則；none 時只套共通核心規則
+    # design_model_fit 仍填 0/1/2，但 fit_rationale 必須說明判準；兩位編碼員都判 other 的報告
+    # 在試編後逐一檢視，決定是否新增分支
 
 # 新增候選規則（人工確認用，不是自動判定）
 new_rules:
