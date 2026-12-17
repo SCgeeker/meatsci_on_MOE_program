@@ -7,3 +7,5 @@ __pycache__/
 data/holdout_*
 data/format_pilot_*
 data/text_format_pilot/
+# 例外：PI 決定公開的 60 份樣本（見 samples/holdout60/README.md）
+!samples/holdout60/pdfs/*.pdf
