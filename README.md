@@ -12,6 +12,7 @@
 | `scraper/tpr_crawl.py` | 通用探勘工具（probe），已完成任務 |
 | `analysis/method_screen.py` | 擷取封面、方法段落與統計用語，初判研究取向 |
 | `analysis/holdout_sample.py` | 規則凍結後抽保留樣本，供人工盲評估計漏判與誤判（步驟見檔頭） |
+| `analysis/holdout_score.py` | 保留樣本計分（作法於揭盲前訂定）；結果見 `docs/holdout_results.md` |
 | `tests/` | 測試：`uv run pytest` |
 | `analysis/prescreen_reports.py` | PDF 抽文字、標記設計/模型/報告線索與候選不符旗標 |
 | `codebook/design_model_fit.yaml` | 關鍵字、不符規則 R1–R7、人工編碼欄位 |
