@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>保留樣本判讀</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f3,#1b1d1c);--panel:light-dark(#fff,#252827);--ink:light-dark(#1f2523,#e8ebe9);
+--mute:light-dark(#5d6763,#a3ada8);--line:light-dark(#d5dad7,#3c423f);--accent:light-dark(#0f6b57,#5cc4a8);--on:light-dark(#fff,#10201b);
+--done:light-dark(#d3e8e0,#24463c);--part:light-dark(#f6e3b8,#57451b);--err:light-dark(#a8261c,#ff9d92)}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;grid-template:auto 1fr/132px minmax(0,1fr) 340px;background:var(--bg);color:var(--ink);font:15px/1.6 "Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
+header{grid-column:1/-1;display:flex;gap:20px;align-items:center;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:16px;margin:0}
+progress{width:180px;accent-color:var(--accent)}
+#status{margin-left:auto;color:var(--mute)}
+#status.err{color:var(--err);font-weight:700}
+nav{overflow:auto;padding:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;align-content:start}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:5px;min-height:34px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+nav button.part{background:var(--part)}nav button.done{background:var(--done)}
+nav button[aria-current=true]{border:2px solid var(--accent);font-weight:700}
+iframe{width:100%;height:100%;border:0;background:var(--panel)}
+form{overflow:auto;padding:14px 16px;background:var(--panel);border-left:1px solid var(--line)}
+h2{font-size:20px;margin:0 0 8px}
+fieldset{border:0;padding:0;margin:0 0 16px}
+legend,.lab{font-weight:700;padding:0;display:block;margin-bottom:4px}
+.hint{color:var(--mute);font-size:13px;margin:0 0 6px}
+.opt{display:flex;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:5px;margin-bottom:5px;cursor:pointer}
+.opt:has(:checked){border-color:var(--accent);background:var(--done)}
+fieldset:disabled{opacity:.5}
+input[type=text],textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:6px 8px}
+textarea{min-height:76px;resize:vertical}
+.f{margin-bottom:16px}
+#todo{min-height:1.6em;color:var(--mute);margin:0 0 8px}
+.go{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#next{grid-column:1/-1;background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
+details{margin-top:16px;font-size:14px}summary{cursor:pointer;font-weight:700}li{margin-bottom:4px}ul{padding-left:20px}
+@media(max-width:900px){body{height:auto;display:block}nav{grid-template-columns:repeat(10,1fr)}iframe{height:75vh}}
+</style>
+</head>
+<body>
+<header><h1>保留樣本判讀</h1><progress id="bar" max="60" value="0" aria-label="完成進度"></progress><span id="count"></span><span id="status" role="status"></span></header>
+<nav id="list" aria-label="報告編號"></nav>
+<iframe id="pdf" title="報告 PDF"></iframe>
+<form id="form" autocomplete="off">
+<h2 id="title"></h2>
+<fieldset><legend>1. 作者是否做了推論統計？</legend><p class="hint">只看作者對自己蒐集的資料所做的分析。</p><div id="has"></div></fieldset>
+<fieldset id="namedSet"><legend>2. 檢定寫得多清楚？</legend><p class="hint">第 1 題選「有」才需回答。</p><div id="named"></div></fieldset>
+<div class="f"><label class="lab" for="page">3. 依據在 PDF 第幾頁？</label><p class="hint">填檢視器顯示的頁碼，多頁以逗號分隔。</p><input type="text" id="page"></div>
+<div class="f"><label class="lab" for="note">備註（選填）</label><textarea id="note"></textarea></div>
+<p id="todo"></p>
+<div class="go"><button type="button" id="next">下一篇未完成</button><button type="button" id="prev">上一篇</button><button type="button" id="fwd">下一篇</button></div>
+<details open><summary>判準</summary><ul>
+<li>只有平均數、百分比，選「沒有」。</li>
+<li>文獻探討引述他人的檢定結果，不算。</li>
+<li>只寫「有（無）顯著差異」而沒說明檢定，選「有」和「只說顯著」。</li>
+<li>寫出檢定方法、統計量或 p 值，選「寫明」。</li>
+<li>檢定只用於量表信效度，選「有」，並在備註註明。</li>
+<li>檢定有時只出現在圖片表格裡，搜尋不到，請翻看成果章節。</li></ul></details>
+</form>
+<script>
+const $=i=>document.getElementById(i);let rows=[],cur=0,timer=null,chain=Promise.resolve(),pending=0,failed=new Set();
+const missing=r=>{const m=[];if(!r.has_inferential)m.push('第 1 題');if(r.has_inferential==='有'&&!['寫明','只說顯著'].includes(r.test_named))m.push('第 2 題');
+ if(['有','無法判斷'].includes(r.has_inferential)&&!r.evidence_page.trim())m.push('依據頁碼');return m};
+const touched=r=>r.has_inferential||r.evidence_page||r.note;
+function opts(box,name,vals){vals.forEach(v=>{const l=document.createElement('label');l.className='opt';const i=document.createElement('input');i.type='radio';i.name=name;i.value=v;l.append(i,v);$(box).append(l)})}
+opts('has','h',['有','沒有','無法判斷']);opts('named','n',['寫明','只說顯著']);
+function status(t,e){$('status').textContent=t;$('status').className=e?'err':''}
+function paint(){const r=rows[cur],d=rows.filter(x=>!missing(x).length).length;$('bar').max=rows.length;$('bar').value=d;$('count').textContent=`已完成 ${d}／${rows.length}`;
+ [...$('list').children].forEach((b,i)=>{const x=rows[i],ok=!missing(x).length;b.className=ok?'done':touched(x)?'part':'';b.setAttribute('aria-current',i===cur);b.setAttribute('aria-label',`第 ${x.no} 篇，${ok?'已完成':touched(x)?'未填完':'未填'}`)});
+ $('namedSet').disabled=r.has_inferential!=='有';const m=missing(r);$('todo').textContent=m.length?'還沒填：'+m.join('、'):'這一篇已完成。';$('prev').disabled=cur===0;$('fwd').disabled=cur===rows.length-1}
+function show(i){flush();cur=i;const r=rows[i];$('title').textContent=`第 ${r.no} 篇`;document.querySelectorAll('input[type=radio]').forEach(x=>x.checked=x.value===(x.name==='h'?r.has_inferential:r.test_named));
+ $('page').value=r.evidence_page;$('note').value=r.note;const f=$('pdf').cloneNode();f.src='/pdf/'+r.pdf;$('pdf').replaceWith(f);localStorage.setItem('holdout_no',r.no);paint();$('list').children[i].scrollIntoView({block:'nearest'})}
+function save(r){const {pdf,...a}={...r};pending++;status('儲存中…');chain=chain.then(async()=>{try{const x=await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)});
+ if(!x.ok)throw Error((await x.json()).error);failed.delete(r)}catch(e){failed.add(r);status('沒有存到：'+(e instanceof TypeError?'伺服器已停止，請重新啟動':e.message),true)}
+ pending--;if(!pending&&!failed.size)status('已儲存')})}
+function flush(){if(timer){clearTimeout(timer);timer=null;save(rows[cur])}}
+$('form').addEventListener('submit',e=>e.preventDefault());
+$('form').addEventListener('change',e=>{const r=rows[cur];if(e.target.name==='h'){const was=r.has_inferential;r.has_inferential=e.target.value;if(r.has_inferential!=='有')r.test_named='不適用';else if(was!=='有')r.test_named='';
+ document.querySelectorAll('[name=n]').forEach(x=>x.checked=x.value===r.test_named)}else if(e.target.name==='n')r.test_named=e.target.value;else return;clearTimeout(timer);timer=null;save(r);paint()});
+$('form').addEventListener('input',e=>{const r=rows[cur];if(e.target.id==='page')r.evidence_page=e.target.value;else if(e.target.id==='note')r.note=e.target.value;else return;clearTimeout(timer);timer=setTimeout(flush,500);paint()});
+$('prev').onclick=()=>show(cur-1);$('fwd').onclick=()=>show(cur+1);
+$('next').onclick=()=>{const n=rows.length;for(let k=1;k<=n;k++){const i=(cur+k)%n;if(missing(rows[i]).length&&i!==cur)return show(i)}status(missing(rows[cur]).length?'只剩這一篇還沒填完':'60 篇都已完成')};
+setInterval(()=>{if(failed.size&&!pending)[...failed].forEach(save)},5000);
+addEventListener('beforeunload',e=>{flush();if(pending||failed.size)e.preventDefault()});
+fetch('/api/rows').then(r=>r.json()).then(d=>{rows=d;rows.forEach((r,i)=>{const b=document.createElement('button');b.type='button';b.textContent=r.no;b.onclick=()=>show(i);$('list').append(b)});
+ const l=rows.findIndex(r=>r.no===localStorage.getItem('holdout_no'));show(l<0?0:l)}).catch(()=>status('讀不到判讀表',true));
+</script>
+</body>
+</html>
