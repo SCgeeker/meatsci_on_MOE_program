@@ -18,6 +18,7 @@ changelog:
   - "0.2-draft 由 v0.1 manual_coding 改為共通核心＋設計分支；新增歷史對照、單一受試者設計、作品評分與通過率等成果類型、R8–R11 候選規則、範本年度與圖片統計表欄位"
   - "0.2-draft 依 PR #1 審查補齊：R6、R7 改為共通核心規則；新增 other 分支與設計優先順序；檢定報告完整度拆成四欄"
   - "0.2-draft 依 docs/precheck_adaptation.md：透明度欄位改用五值編碼、等級由程式換算；新增編碼員定義、焦點主張、fit_assessable；前提檢定與操弄檢核各縮為一欄；新增 D2、D4、D5、D8 項目與分析完整性；附刪減建議"
+  - "0.2-draft PI 決定凡在保留樣本出現過的資訊都保留：撤回刪減建議，23 個透明度欄位全部保留"
 
 # ---------------------------------------------------------------------------
 # 編碼員（precheck_adaptation.md §5.6）
@@ -233,12 +234,7 @@ new_rules:
   R11_causal_from_correlation: 只有相關或迴歸，結論卻寫成教學造成改變
 
 # ---------------------------------------------------------------------------
-# 刪減建議（供 PI 決定）：透明度欄位目前 23 個（reporting 22 個＋rater_agreement_reported），
-# 以下可先刪或合併，最多減為 17 個
-deletion_proposals:
-  - tails_reported: 單雙尾在教學報告中極少寫（保留樣本線索 4/19），對結論影響小；可刪，或併入 alpha_level_reported
-  - inconsistent_results_reported: 每份只評一個焦點主張後，多數報告會是 NA
-  - ci_reported: 預期幾乎全為 absent，α 可能無法計算；可只在試編時記錄次數再決定
-  - exclusion_reported 與 missing_data_handled_reported: 報告常寫在同一句（「排除漏答問卷」），可合併為一欄
-  - n_difference_explained: 只在修課與分析人數不同時才有意義；可刪，由前兩欄的數字差推得
-  - rater_agreement_reported: 只適用作品與技能型測量，份數可能太少，試編後再決定
+# 欄位刪減：PI 決定（2026-12-18）凡在保留樣本報告中出現過的資訊都保留。
+# 先前建議刪除或合併的 6 個欄位（tails_reported、ci_reported、inconsistent_results_reported、
+# n_difference_explained、rater_agreement_reported，以及 exclusion_reported 與 missing_data_handled_reported 的合併）
+# 在 60 份全文中都至少出現 1 次，因此全部保留、不合併。試編後仍依 precheck_adaptation.md §5.5 檢視一致性。
