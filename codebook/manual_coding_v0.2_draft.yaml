@@ -20,6 +20,7 @@ changelog:
   - "0.2-draft 依 docs/precheck_adaptation.md：透明度欄位改用五值編碼、等級由程式換算；新增編碼員定義、焦點主張、fit_assessable；前提檢定與操弄檢核各縮為一欄；新增 D2、D4、D5、D8 項目與分析完整性；附刪減建議"
   - "0.2-draft PI 決定凡在保留樣本出現過的資訊都保留：撤回刪減建議，23 個透明度欄位全部保留"
   - "0.2-draft 依 114 年度格式原檔（docs/report_template_notes.md）：新增 project_duration，template_version 依年度＋期程判斷；R7 只限多題量表並改名；report_meta 加下載日期與檔案雜湊值；描述統計欄位列為提案"
+  - "0.2-draft PI 決定描述統計做法：新增 descriptives_listed（只標記列出了哪些描述統計，不用來重算效果量），取代提案"
 
 # ---------------------------------------------------------------------------
 # 編碼員（precheck_adaptation.md §5.6）
@@ -134,6 +135,10 @@ core:
     inconsistent_results_reported: transparency_values  # 多個結果不一致時如何下結論；只有一個結果時 NA
     # 計畫與執行：同一份報告內方法章與成果章是否一致（只能稱「報告內部一致」，不可稱為偏離原計畫）
     analyses_reported_as_planned: [all_reported, missing_explained, missing_unexplained, NA]
+    # 描述統計（PI 決定，2026-12-19）：只標記報告針對焦點結果列出了哪些描述統計，不用來重算效果量。
+    #   用途：作為素材，了解使用統計方法的報告主持人對自己計畫的統計模型掌握到什麼程度。
+    #   事實欄位，多選；inferential 以外的報告也填（針對作者主要用來宣稱成效的結果），沒有量化結果時 NA
+    descriptives_listed: 多選 [n, mean, sd, median, min_max_or_range, percentage_or_frequency, se, other, none, NA]
     # 事實欄位：維持原選項
     stats_in_images: [yes, no]                      # 統計表只以圖片呈現，文字擷取不到
     ethics_review_or_consent: [irb, consent_only, none_stated]
@@ -247,13 +252,3 @@ new_rules:
 # 先前建議刪除或合併的 6 個欄位（tails_reported、ci_reported、inconsistent_results_reported、
 # n_difference_explained、rater_agreement_reported，以及 exclusion_reported 與 missing_data_handled_reported 的合併）
 # 在 60 份全文中都至少出現 1 次，因此全部保留、不合併。試編後仍依 precheck_adaptation.md §5.5 檢視一致性。
-
-# ---------------------------------------------------------------------------
-# 提案（待 PI 決定，尚未納入上方欄位）
-proposals:
-  group_time_descriptives_reported:
-    value: transparency_values
-    meaning: 焦點結果在各組、各時點的 n、平均數、標準差是否都報告（例如兩組前後測需四格）
-    why: 對應報告標準清單第 29 項；有這三個數字才能由讀者重算效果量，也可供後續綜合分析
-    placement: core.reporting，與 effect_size_reported 並列；不屬於任何 D 維度，可歸入 results
-    note: 若採用，explicit 指每格三個數字都有；缺任一格或只有平均數記 vague
