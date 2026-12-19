@@ -1,0 +1,316 @@
+# 人工編碼本 v0.2 草案：共通核心＋設計類型分支（PI 於 2026-12-17 選定結構 C）
+#
+# 依據：docs/discipline_profile.md（保留樣本 60 份的學門比較）、docs/precheck_adaptation.md（PreCheck 評判原則的轉用，PI 已決定方向）。
+# 狀態：草案，未經試編。須另抽約 40 份報告試編、計算 Krippendorff's α、修訂後再到 OSF 登錄。
+# 保留樣本 60 份用於設計本草案，不能再用來驗證它。
+# 本檔只定義人工編碼欄位，程式不讀取；凍結的 codebook/design_model_fit.yaml（0.1.1）不動。
+#
+# 編碼順序：
+#   1. 共通核心的 report_meta、inclusion、outcome、design（所有報告）
+#   2. has_quant_component = inferential 者：選定焦點主張（focal）。兩位人工各自完成並鎖定，
+#      先算一致率，討論出共同的焦點主張後，再各自編後面的欄位（precheck_adaptation.md §3）
+#   3. 透明度欄位（reporting）：inferential 者針對焦點主張判斷；其他報告只填適用的項目
+#   4. 依 design_type 進入一個分支，先判 fit_assessable，可判者再判 design_model_fit
+#   5. 焦點主張、設計類型的一致率先算，再算各項目的 α
+
+version: "0.2-draft"
+changelog:
+  - "0.2-draft 由 v0.1 manual_coding 改為共通核心＋設計分支；新增歷史對照、單一受試者設計、作品評分與通過率等成果類型、R8–R11 候選規則、範本年度與圖片統計表欄位"
+  - "0.2-draft 依 PR #1 審查補齊：R6、R7 改為共通核心規則；新增 other 分支與設計優先順序；檢定報告完整度拆成四欄"
+  - "0.2-draft 依 docs/precheck_adaptation.md：透明度欄位改用五值編碼、等級由程式換算；新增編碼員定義、焦點主張、fit_assessable；前提檢定與操弄檢核各縮為一欄；新增 D2、D4、D5、D8 項目與分析完整性；附刪減建議"
+  - "0.2-draft PI 決定凡在保留樣本出現過的資訊都保留：撤回刪減建議，23 個透明度欄位全部保留"
+  - "0.2-draft 依 114 年度格式原檔（docs/report_template_notes.md）：新增 project_duration，template_version 依年度＋期程判斷；R7 只限多題量表並改名；report_meta 加下載日期與檔案雜湊值；描述統計欄位列為提案"
+  - "0.2-draft PI 決定描述統計做法：新增 descriptives_listed（只標記列出了哪些描述統計，不用來重算效果量），取代提案"
+  - "0.2-draft 構念改為「描述統計與所用模型的相符程度」：擴充 descriptives_listed，新增 descriptives_breakdown、focal_test；新增程式換算的 descriptives_model_match 與 descriptives_beyond_model（草案）"
+  - "0.2-draft 「列得過細」改指問卷逐題列出：以事實欄位 survey_descriptives_level 取代 descriptives_beyond_model；breakdown 新增 all_cells；只列 n 改記 insufficient"
+
+# ---------------------------------------------------------------------------
+# 編碼員（precheck_adaptation.md §5.6）
+coders:
+  H1: {type: human, who: PI, role: 獨立編碼、參與討論定案}
+  H2: {type: human, who: 第二位編碼員（人選待定）, role: 獨立編碼、參與討論定案}
+  A1: {type: ai_agent, who: 模型與版本於 OSF 登錄前固定, role: 獨立編碼；不參與定案，不可取代人工}
+  rules:
+    - 三份編碼各自鎖定前互相看不到；A1 用全新工作階段，只提供 PDF 與本編碼本
+    - H1 與 H2 先討論定案並鎖定，之後才可看 A1；人工因 A1 回查原文而更正時，保留原始編碼並記錄原因
+    - 主要的 Krippendorff's α 只用 H1 與 H2 計算；A1 與人工定案的一致性另外報告，不併入同一個 α
+    - A1 獨立選定一次焦點主張以計算一致性，之後改用人工定案的焦點主張編其餘欄位
+    - A1 必須讀 PDF 頁面影像，不能只用擷取文字（統計表常是圖片）
+    - 記錄 A1 的模型版本、提示詞與編碼日期；引文逐字核對；等級換算由程式完成
+
+# ---------------------------------------------------------------------------
+# 透明度欄位的編碼值（precheck_adaptation.md §5.1）
+# 判準：獨立讀者能否從報告得知作者實際做了什麼。看有沒有講清楚，不看做得好不好。
+transparency_values:
+  explicit: 明確。兩位讀者會得到相同的理解
+  vague: 含糊。有針對該項目的文字，但不明確（例如只寫「進行統計分析」「有效樣本」而無細節）
+  absent: 未寫。完全沒有針對該項目的文字
+  unverifiable: 無法查證。寫「詳見附件」等，但所指文件不在報告內
+  NA: 不適用
+conventions:
+  - 每項記 evidence_page（PDF 頁碼）；explicit 與 vague 另記 evidence_quote（逐字摘錄）
+  - 鄰近內容不算數：出席率不算實施忠實度；課程滿意度不算操弄檢核；量表信度不算前提檢定
+  - 只在成果章或結論才出現的說明照常計入透明度，但不算「事先定義」焦點指標
+  - 報告沒寫只代表讀者無法查核，不代表作者沒做；這些報告也沒有被要求預註冊
+
+# ---------------------------------------------------------------------------
+core:
+  report_meta:
+    project_id: 計畫編號
+    year: 計畫年度
+    project_duration: [one_year, multi_year]   # 期程；封面或計畫編號可判斷
+    template_version: [y107, y108_110, y111_113, y114]
+    #   依「年度＋期程」判斷，不可只看年度：114 年度一年期與 113 年度多年期都適用 114 年度版本（附件 1）→ y114
+    #   y114 依原檔（docs/report_template_notes.md）；y111_113 由保留樣本的章節標題推測，PI 確認沒有 111–113 年度原檔
+    #   107 無「研究問題」章；107、108 年度也未查得原檔
+    download_date: 報告下載日期（YYYY-MM-DD）；報告可申請抽換，須記錄所編的是哪一版
+    file_sha256: 所編 PDF 的 SHA-256 雜湊值
+    discipline: 學門（網站 domainName，分析時再合併）
+    school_type: 學校類型
+  inclusion:
+    has_quant_component: [inferential, descriptive_only, planned_not_executed, none]
+    # planned_not_executed：方法寫了檢定，結果全部未執行（例如原訂成對 t 檢定但資料不足）
+    # 部分執行者記為 inferential，缺的部分由 reporting.analyses_reported_as_planned 記錄
+  outcome:
+    outcome_types: 多選 [test_score, scale_multiitem, single_likert_item, product_rubric, skill_checklist,
+                         physical_performance, pass_rate, learning_analytics, qualitative_only]
+    primary_outcome_type: 同上，單選
+    # 與焦點主張的關係：inferential 者填焦點主張所用測量的類型（由 focal 決定，不另行判斷）；
+    #   其他報告填作者主要用來宣稱教學成效的測量類型
+    n_raters: 整數；作品、技能檢核或評分規準有評分者時填，否則 NA
+    rater_agreement_reported: transparency_values   # 無評分者時 NA
+  design:
+    design_type: [two_group_concurrent, historical_cohort, one_group_prepost, repeated_3plus,
+                  single_subject, correlational, survey_posttest_only, qualitative_only, other]
+    # two_group_concurrent：同學期有實驗組與對照組；historical_cohort：與往年或前一學期班級比較
+    # 單選；同時符合多個時依 design_priority。inferential 者依焦點主張的設計判斷
+    n_timepoints: 整數（焦點結果的測量次數）；與 design_type 並存，例如兩組且測三次
+    assignment_unit: [student, group, class, none]
+    n_participants: 分析樣本數（整數；報告未寫填 NA）
+    n_units_analysed: 分析單位的數目（以小組或班級為單位時填組數或班數）
+
+  # 焦點主張（precheck_adaptation.md §3）：只在 has_quant_component = inferential 時填，其他報告填 NA
+  focal:
+    focal_indicator_defined: [explicit, vague, absent, NA]
+    #   explicit：方法章或更前面指明用哪一個測量判斷教學成效
+    #   vague：只說「學習成效」之類的構念，或列出多個指標而沒說何者為主
+    #   absent：成果章之前沒有說明用什麼判斷成效
+    focal_claim_source: [defined, first_rq, first_result, NA]
+    #   defined：定義為 explicit 時，採用該指標的推論統計結果；指明多個主要指標時取最先列出者
+    #   first_rq：沒有明確定義，或定義的指標沒做推論統計時，取對應第一個研究問題的推論統計結果
+    #   first_result：仍無法決定時，取成果章最先出現的推論統計結果
+    focal_indicator_tested: [yes, no, NA]   # 明確定義的指標是否真的做了推論統計；非 explicit 時 NA
+    focal_claim_quote: 逐字摘錄焦點主張
+    focal_claim_page: PDF 頁碼
+    focal_test: [independent_t, paired_t, oneway_anova, chi_square, ordinal_model, rm_anova, mixed_anova,
+                 ancova, regression, correlation, mann_whitney_or_kruskal, wilcoxon_or_friedman,
+                 multilevel, other, unclear, NA]
+    #   焦點主張實際使用的檢定或模型（事實欄位）；檢定名稱或配對方式不明時填 unclear
+    #   mixed_anova：組別×時間的混合設計變異數分析
+
+  # 透明度（RQ2）：值皆為 transparency_values。inferential 者針對焦點主張判斷
+  reporting:
+    # D2 樣本數
+    enrolled_n_reported: transparency_values        # 修課人數
+    analysed_n_reported: transparency_values        # 納入焦點分析的人數
+    n_difference_explained: transparency_values     # 修課與分析人數的差額；無差額時 NA
+    # D3 前提檢定（只留一欄）
+    assumptions_checked: transparency_values        # 檢查哪些前提、怎麼查、不符時怎麼辦；量表信度不算
+    # D4 排除與缺失
+    exclusion_reported: transparency_values         # 排除條件（例如無效問卷的定義）
+    missing_data_handled_reported: transparency_values  # 缺漏資料的處理
+    prepost_matching_reported: transparency_values  # 前後測能否配對、如何配對；非重複測量設計 NA
+    # D5 變項與計分（「多個結果中何者為主」已由 focal_indicator_defined 涵蓋，不重複設欄）
+    measure_reported: transparency_values           # 焦點測量的工具（題目、來源或附件）
+    scoring_reported: transparency_values           # 分數怎麼算（加總、平均、評分規準）
+    # D6 操弄檢核（只留一欄）
+    implementation_checked: transparency_values     # 是否查核教學依設計實施；出席率、滿意度不算
+    # D7 檢定報告完整度四欄（依保留樣本 test_named 複核拆分）
+    test_name_reported: transparency_values         # 寫出是哪一種檢定或模型（含配對或獨立）
+    test_statistic_reported: transparency_values    # 寫出統計量的值（t、F、χ²、r、β 等）
+    df_reported: transparency_values                # 寫出自由度；統計量本身沒有自由度者（如 r 只報 n）NA
+    results_interpreted_in_text: transparency_values  # 內文說明結果的方向與意義，而不只貼報表或只說是否顯著
+    # 統計結果
+    exact_p_reported: transparency_values
+    effect_size_reported: transparency_values
+    ci_reported: transparency_values
+    reliability_reported: transparency_values       # 多題量表時；非量表 NA
+    # D8 推論準則
+    alpha_level_reported: transparency_values       # 顯著水準
+    tails_reported: transparency_values             # 單尾或雙尾
+    multiplicity_reported: transparency_values      # 多重比較的處理；只有一個檢定時 NA
+    inconsistent_results_reported: transparency_values  # 多個結果不一致時如何下結論；只有一個結果時 NA
+    # 計畫與執行：同一份報告內方法章與成果章是否一致（只能稱「報告內部一致」，不可稱為偏離原計畫）
+    analyses_reported_as_planned: [all_reported, missing_explained, missing_unexplained, NA]
+    # 描述統計（PI 決定，2026-12-19；構念：描述統計與所用模型的相符程度）
+    #   只標記報告列出了什麼，不重算效果量。編碼員只勾事實欄位；相符程度由程式換算（見 derived）。
+    #   以焦點主張的分析為準（inferential 以外的報告：作者主要用來宣稱成效的結果）；圖片中的表格也要計入。
+    #   沒有量化結果時 NA。
+    descriptives_listed: 多選 [n, mean, sd, median, min_max_or_range, se, percentage, cell_counts,
+                               diff_mean, diff_sd, prepost_correlation, cov_or_corr_matrix, other, none, NA]
+    #   cell_counts：各類別或各格的次數（與 percentage 分開勾）
+    #   diff_mean、diff_sd：前後測差值的平均數與標準差；prepost_correlation：前後測的相關
+    #   cov_or_corr_matrix：各時點或各變項的共變異數或相關矩陣
+    descriptives_breakdown: 多選 [overall, by_group, by_timepoint, by_group_time_all_cells,
+                                  by_group_time_some_cells, by_class_or_team, all_cells, NA]
+    #   分組又分時點時，勾 by_group_time_all_cells（每一格都列出）或 by_group_time_some_cells（缺任一格）
+    #   all_cells：類別資料的每一格都列出（卡方的列聯表每一格；序位模型的各組各選項）
+    survey_descriptives_level: [item_only, item_and_scale, scale_only, single_items, none, NA]
+    #   問卷描述統計列到哪一層（事實欄位）。所有使用問卷的報告都填，不限焦點主張，
+    #   也不受 descriptives_model_match = NA 影響
+    #   item_only：多題量表只列逐題結果；item_and_scale：逐題與總分（或構面分數）都列；
+    #   scale_only：只列總分或構面分數；single_items：題目各自獨立，本來就沒有總分；
+    #   none：用了問卷但沒列描述統計；NA：沒有用問卷
+    #   逐題列出不是缺點，也不能據此推論報告主持人的能力或動機
+    # 事實欄位：維持原選項
+    stats_in_images: [yes, no]                      # 統計表只以圖片呈現，文字擷取不到
+    ethics_review_or_consent: [irb, consent_only, none_stated]
+    causal_language: [strong, hedged, none]
+
+  fit_judgement:
+    # 只在 has_quant_component = inferential 時填；針對焦點主張，判準依所屬分支
+    fit_assessable: [assessable, not_assessable, NA]
+    fit_not_assessable_reason: 多選 [design_unclear, unit_unclear, test_unnamed, pairing_unclear]
+    #   設計、分析單位、檢定名稱、配對或獨立，任一項不足以辨認時填 not_assessable
+    design_model_fit: [0, 1, 2, NA]   # 0 嚴重不符、1 可修正的瑕疵、2 符合
+    #   fit_assessable = not_assessable 時一律填 NA 並註明原因，不可記為 0
+    fit_rationale: 文字，引用分支規則代碼
+
+# ---------------------------------------------------------------------------
+# 維度等級：由程式換算，編碼員不直接給總評（precheck_adaptation.md §5.1）
+#   必填項目全部 explicit = 完整；全部 absent = 沒有；其餘 = 部分
+#   NA 不計入；unverifiable 主要分析視同 vague，另做敏感度分析（視同 absent／排除）
+#   不計算跨維度總分
+dimensions:
+  D2_sample_size: [enrolled_n_reported, analysed_n_reported, n_difference_explained]
+  D3_assumptions: [assumptions_checked]
+  D4_exclusion_missing: [exclusion_reported, missing_data_handled_reported, prepost_matching_reported]
+  D5_measures: [measure_reported, scoring_reported]
+  D6_implementation: [implementation_checked]
+  D7_test_reporting: [test_name_reported, test_statistic_reported, df_reported, results_interpreted_in_text]
+  D8_inference_criteria: [alpha_level_reported, tails_reported, multiplicity_reported, inconsistent_results_reported]
+  results: [exact_p_reported, effect_size_reported, ci_reported]
+
+# 由程式換算的描述統計指標（草案，試編後修訂）
+#   解讀限制：只看報告無法分辨原因。列得完整可能只是貼上軟體報表，列得過細可能是照範本，
+#   沒列可能受篇幅限制。不可由這些欄位推論報告主持人的統計能力或動機。
+derived:
+  descriptives_model_match:
+    values: [sufficient, partial, insufficient, NA]
+    meaning: 依 focal_test 對照 required，判斷列出的描述統計是否足以重現焦點分析（前提是模型成立）
+    note: 「足夠」不代表模型選得對，也不代表可以檢查離群值或分布
+    rule:
+      - focal_test 為 unclear、NA、multilevel、other，或 fit_not_assessable_reason 含 test_unnamed、pairing_unclear → NA（不可記 insufficient）
+      - required 的每一項都列出，且 breakdown 符合 → sufficient
+      - 焦點分析用量表總分或構面分數，但 survey_descriptives_level = item_only → 最多 partial
+        （各題平均數可推得總分平均數，但總分的標準差還需要題目間的相關）
+      - 除 n 以外至少列出一項 required，但不全 → partial
+      - 除 n 以外 required 一項都沒有（含只列 n）→ insufficient
+    required:   # 列出任一組合即滿足；stats 須全列，breakdown 須符合（all_cells 指各組各時點每一格）
+      independent_t: [{stats: [n, mean, sd], breakdown: by_group}]
+      oneway_anova: [{stats: [n, mean, sd], breakdown: by_group}]
+      paired_t:
+        - {stats: [n, diff_mean, diff_sd], breakdown: overall}
+        - {stats: [n, mean, sd, prepost_correlation], breakdown: by_timepoint}
+      chi_square: [{stats: [cell_counts], breakdown: all_cells}]
+      ordinal_model: [{stats: [cell_counts], breakdown: all_cells}]
+      rm_anova:
+        - {stats: [n, mean, cov_or_corr_matrix], breakdown: by_timepoint, note: 若為相關矩陣，另需各時點 sd}
+      # 以下為本草案提出的對照規則，待 PI 確認
+      mixed_anova:
+        - {stats: [n, mean, sd, prepost_correlation], breakdown: by_group_time_all_cells, note: 相關需分組；可改為各組 cov_or_corr_matrix}
+      ancova:
+        - {stats: [n, mean, sd, prepost_correlation], breakdown: by_group_time_all_cells, note: 前測為共變項；相關取組內}
+      regression:
+        - {stats: [n, mean, sd, cov_or_corr_matrix], breakdown: overall, note: 含依變項與所有預測變項}
+      correlation:
+        - {stats: [n, mean, sd], breakdown: overall, note: 相關係數本身是結果，不算描述統計}
+      mann_whitney_or_kruskal: NA   # 等級檢定需原始資料，摘要統計無法重現
+      wilcoxon_or_friedman: NA
+      multilevel: NA                # 通常需各班摘要；另列清單人工檢視
+  # descriptives_beyond_model 已刪除：「列得過細」改由事實欄位 core.reporting.survey_descriptives_level 記錄
+
+# 共通核心規則：不分分支，依核心欄位判定（取代 0.1.1 的 R6、R7 自動旗標）
+#   主要分析：值為 absent 時成立；vague 不成立，但在 multiverse「有報告的門檻 = 只算明確」時成立
+#   unverifiable：主要分析視同 vague（不成立）；敏感度分析視同 absent（成立）或排除
+core_rules:
+  R6_no_effect_size: has_quant_component = inferential 且 effect_size_reported = absent
+  R7_scale_without_reliability: outcome_types 含 scale_multiitem、焦點主張做了推論統計，且 reliability_reported = absent
+  #   v0.2 起只限多題量表：單題無法計算內部一致性，single_likert_item 的 reliability_reported 為 NA，不觸發 R7。
+  #   原名 R7_likert_without_reliability。單題 Likert 以 t 檢定分析的問題（宜用序位模型）改由 design_model_fit 的 fit_rationale 判斷
+
+# design_type 的判斷順序：同時符合多個時，取最上面的一個；其餘特徵由 n_timepoints 等並存欄位記錄
+design_priority:
+  - single_subject          # 單一受試者設計自成一套分析邏輯
+  - two_group_concurrent    # 有同期對照組者優先，即使測量三次以上（以 n_timepoints 記錄）
+  - historical_cohort
+  - repeated_3plus          # 單組、測量三次以上
+  - one_group_prepost
+  - correlational
+  - survey_posttest_only
+  - qualitative_only
+  - other
+
+# 分支：事實欄位（不用 transparency_values），描述焦點主張的分析
+branches:
+  two_group_concurrent:
+    fields:
+      baseline_adjusted: [yes, no, NA]
+      interaction_tested: [yes, no, NA]     # 組別×時間
+      multiplicity_handled: [yes, no, NA]   # n_timepoints ≥ 3 或多個結果變項時
+      clustering_handled: [multilevel, cluster_robust_se, aggregated_to_cluster, ignored, NA]
+      n_clusters_per_arm: 整數
+    rules: [R1_baseline_ignored, R2_difference_in_significance, R3_ancova_slopes_unchecked, R4_cluster_ignored, R9_few_units]
+    # R3 不另設斜率同質欄位（前提檢定只留 assumptions_checked）；由編碼員在 fit_rationale 判斷
+  historical_cohort:
+    fields:
+      same_measure_across_cohorts: [yes, no, unclear]   # 前後屆是否用相同測驗或評分標準
+      cohort_differences_acknowledged: [yes, no]        # 年級、教師經驗、考題等差異
+      baseline_adjusted: [yes, no, NA]
+    rules: [R1_baseline_ignored, R9_few_units, R10_cohort_confound]
+  one_group_prepost:
+    fields:
+      paired_analysis: [paired, analysed_as_independent, descriptive_only, NA]
+      prepost_linkable: [yes, no_anonymous, unclear]
+    rules: [R5_single_group_causal, R8_repeated_as_independent]
+  repeated_3plus:
+    fields:
+      model: [rm_anova, mixed_model, pairwise_tests, descriptive_only, other]
+      multiplicity_handled: [yes, no, NA]
+    rules: [R5_single_group_causal, R8_repeated_as_independent]
+  single_subject:
+    fields:
+      n_baseline_points: 整數
+      analysis: [visual, nonoverlap_index, model_based, other]
+    rules: []   # 試編後再定
+  correlational:
+    fields:
+      model: [correlation, regression, sem, other]
+    rules: [R11_causal_from_correlation]
+  survey_posttest_only:
+    fields:
+      comparison_basis: [none, norm_or_benchmark, subgroup]
+    rules: [R5_single_group_causal]
+  qualitative_only:
+    fields: {}
+    rules: []   # 不判 design_model_fit，只編共通核心的透明度欄位
+  other:
+    fields:
+      design_description: 文字，描述設計（分組、測量時點、比較基準）
+      nearest_branch: 最接近的分支名稱，沒有則填 none
+    rules: []   # 套用 nearest_branch 的規則；none 時只套共通核心規則
+    # design_model_fit 仍填 0/1/2（或 fit_assessable = not_assessable 時 NA），fit_rationale 必須說明判準；
+    # 兩位編碼員都判 other 的報告在試編後逐一檢視，決定是否新增分支
+
+# 新增候選規則（人工確認用，不是自動判定）
+new_rules:
+  R8_repeated_as_independent: 同一群學生的前後測或前後問卷，以獨立樣本 t 或卡方檢定比較，未考慮配對
+  R9_few_units: 以小組或班級為分析單位且單位數極少，或以學生為單位但每組只有 1–2 班，處理效果與班級效果無法分離
+  R10_cohort_confound: 與往年班級比較，未說明或未處理屆別間的差異（測驗、學生程度、教師經驗）
+  R11_causal_from_correlation: 只有相關或迴歸，結論卻寫成教學造成改變
+
+# ---------------------------------------------------------------------------
+# 欄位刪減：PI 決定（2026-12-18）凡在保留樣本報告中出現過的資訊都保留。
+# 先前建議刪除或合併的 6 個欄位（tails_reported、ci_reported、inconsistent_results_reported、
+# n_difference_explained、rater_agreement_reported，以及 exclusion_reported 與 missing_data_handled_reported 的合併）
+# 在 60 份全文中都至少出現 1 次，因此全部保留、不合併。試編後仍依 precheck_adaptation.md §5.5 檢視一致性。
