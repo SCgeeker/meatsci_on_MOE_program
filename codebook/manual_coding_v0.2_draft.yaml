@@ -19,6 +19,7 @@ changelog:
   - "0.2-draft 依 PR #1 審查補齊：R6、R7 改為共通核心規則；新增 other 分支與設計優先順序；檢定報告完整度拆成四欄"
   - "0.2-draft 依 docs/precheck_adaptation.md：透明度欄位改用五值編碼、等級由程式換算；新增編碼員定義、焦點主張、fit_assessable；前提檢定與操弄檢核各縮為一欄；新增 D2、D4、D5、D8 項目與分析完整性；附刪減建議"
   - "0.2-draft PI 決定凡在保留樣本出現過的資訊都保留：撤回刪減建議，23 個透明度欄位全部保留"
+  - "0.2-draft 依 114 年度格式原檔（docs/report_template_notes.md）：新增 project_duration，template_version 依年度＋期程判斷；R7 只限多題量表並改名；report_meta 加下載日期與檔案雜湊值；描述統計欄位列為提案"
 
 # ---------------------------------------------------------------------------
 # 編碼員（precheck_adaptation.md §5.6）
@@ -54,7 +55,13 @@ core:
   report_meta:
     project_id: 計畫編號
     year: 計畫年度
-    template_version: [y107, y108_110, y111_113, y114]  # 範本章節隨年度改變；107 無「研究問題」章
+    project_duration: [one_year, multi_year]   # 期程；封面或計畫編號可判斷
+    template_version: [y107, y108_110, y111_113, y114]
+    #   依「年度＋期程」判斷，不可只看年度：114 年度一年期與 113 年度多年期都適用 114 年度版本（附件 1）→ y114
+    #   y114 依原檔（docs/report_template_notes.md）；y111_113 由保留樣本的章節標題推測，PI 確認沒有 111–113 年度原檔
+    #   107 無「研究問題」章；107、108 年度也未查得原檔
+    download_date: 報告下載日期（YYYY-MM-DD）；報告可申請抽換，須記錄所編的是哪一版
+    file_sha256: 所編 PDF 的 SHA-256 雜湊值
     discipline: 學門（網站 domainName，分析時再合併）
     school_type: 學校類型
   inclusion:
@@ -161,7 +168,9 @@ dimensions:
 #   unverifiable：主要分析視同 vague（不成立）；敏感度分析視同 absent（成立）或排除
 core_rules:
   R6_no_effect_size: has_quant_component = inferential 且 effect_size_reported = absent
-  R7_likert_without_reliability: outcome_types 含 scale_multiitem 或 single_likert_item、焦點主張做了推論統計，且 reliability_reported = absent
+  R7_scale_without_reliability: outcome_types 含 scale_multiitem、焦點主張做了推論統計，且 reliability_reported = absent
+  #   v0.2 起只限多題量表：單題無法計算內部一致性，single_likert_item 的 reliability_reported 為 NA，不觸發 R7。
+  #   原名 R7_likert_without_reliability。單題 Likert 以 t 檢定分析的問題（宜用序位模型）改由 design_model_fit 的 fit_rationale 判斷
 
 # design_type 的判斷順序：同時符合多個時，取最上面的一個；其餘特徵由 n_timepoints 等並存欄位記錄
 design_priority:
@@ -238,3 +247,13 @@ new_rules:
 # 先前建議刪除或合併的 6 個欄位（tails_reported、ci_reported、inconsistent_results_reported、
 # n_difference_explained、rater_agreement_reported，以及 exclusion_reported 與 missing_data_handled_reported 的合併）
 # 在 60 份全文中都至少出現 1 次，因此全部保留、不合併。試編後仍依 precheck_adaptation.md §5.5 檢視一致性。
+
+# ---------------------------------------------------------------------------
+# 提案（待 PI 決定，尚未納入上方欄位）
+proposals:
+  group_time_descriptives_reported:
+    value: transparency_values
+    meaning: 焦點結果在各組、各時點的 n、平均數、標準差是否都報告（例如兩組前後測需四格）
+    why: 對應報告標準清單第 29 項；有這三個數字才能由讀者重算效果量，也可供後續綜合分析
+    placement: core.reporting，與 effect_size_reported 並列；不屬於任何 D 維度，可歸入 results
+    note: 若採用，explicit 指每格三個數字都有；缺任一格或只有平均數記 vague
