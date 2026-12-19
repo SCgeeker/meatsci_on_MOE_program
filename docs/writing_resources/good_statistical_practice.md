@@ -99,6 +99,18 @@ PI 觀察到，使用問卷的報告常常逐題列出描述統計。這可能�
 
 教學實踐研究依定義就是教師研究自己的教學【規範：作業要點第二點】。所以「教師就是研究者」不是要避免的缺點，而是這類研究的出發點。教師研究的文獻也是把它當成一種正當的知識形式來討論（Cochran-Smith & Lytle, 1999）【文獻】。
 
+**和 Teaching of Psychology 的對照。** 心理學的 SoTL 社群也是由授課教師研究自己的課：教師改變課程設計和教法，再評估改變的結果，並以「科學家—教育者」模式為目標。Teaching of Psychology 是這類研究較早的發表管道之一（Gurung & Landrum, 2014）【文獻】。但這份期刊不是每篇都屬於這一類，它也收教學示範、教學技巧和對授課教師的全國調查，例如 Panjwani et al. (2017) 調查的對象是 126 位授課教師，不是作者自己的學生【文獻】。
+
+兩者的差別在於研究者的訓練和研究規範【判斷】：
+
+| | Teaching of Psychology 的實證文章 | 教學實踐研究計畫 |
+|---|---|---|
+| 研究者 | 多為心理學者，用本行受過訓練的方法研究自己的教學 | 跨各學門的教師，不一定受過所用方法的訓練 |
+| 研究規範 | 期刊明文要求檢定力分析、所有檢定的效果量、開放科學聲明、倫理核准編號（見 `funder_journal_stat_guidelines.md`） | 教育部格式只要求描述研究方法與工具，研究倫理以外沒有方法上的明文規範 |
+| 研究取向 | 以量化實證為主【判斷，未計數】 | PI 目視觀察有相當比例採質性研究【觀察，未經系統編碼】 |
+
+所以 Teaching of Psychology 可以看成「受過研究訓練的教師，在明確的研究規範下研究自己的教學」的典型。教學實踐研究則是「各學門教師，在沒有明確研究規範的情況下研究自己的教學」。這裡用「研究規範」而不是「統計規範」，是因為不少計畫採用質性研究，好的實務也包括質性研究的嚴謹性，不只是統計。同一個社群也有人主張 SoTL 研究要有方法上的基準：研究可以排成從軼事到嚴謹設計的連續光譜，並以心理科學的設計與分析標準作為努力目標（Wilson-Doenges & Gurung, 2013）【文獻】。
+
 會帶來的問題有兩類：
 
 - **學生的處境**：教育部說明會的研究倫理簡報要求在告知同意時讓學生了解，不參與研究或中途退出，「均不影響其權益（成績、考試、其他評量分數與權益等）」。研究設計應「對研究對象（學生）干預最小、影響最少」，取得同意「不得以強制、利誘或其他不正當方式為之」【規範：[109 年說明會研究倫理簡報](https://cfd.kmu.edu.tw/images/教學實踐研究計畫/03撰寫研究計畫應留意的研究倫理與學術倫理.pdf)第 15 頁與補充內容】。
@@ -137,6 +149,7 @@ PI 觀察到，使用問卷的報告常常逐題列出描述統計。這可能�
 - Flake, J. K., & Fried, E. I. (2020). Measurement schmeasurement: Questionable measurement practices and how to avoid them. *Advances in Methods and Practices in Psychological Science, 3*(4), 456–465. https://doi.org/10.1177/2515245920952393
 - Gelman, A., Hill, J., & Yajima, M. (2012). Why we (usually) don't have to worry about multiple comparisons. *Journal of Research on Educational Effectiveness, 5*(2), 189–211. https://doi.org/10.1080/19345747.2011.618213
 - Gelman, A., & Stern, H. (2006). The difference between "significant" and "not significant" is not itself statistically significant. *The American Statistician, 60*(4), 328–331. https://doi.org/10.1198/000313006X152649
+- Gurung, R. A. R., & Landrum, R. E. (2014). Editorial. *Scholarship of Teaching and Learning in Psychology, 1*(S), 1–2. https://doi.org/10.1037/h0099859
 - Hedges, L. V. (2007). Effect sizes in cluster-randomized designs. *Journal of Educational and Behavioral Statistics, 32*(4), 341–370. https://doi.org/10.3102/1076998606298043
 - Hedges, L. V., & Hedberg, E. C. (2007). Intraclass correlation values for planning group-randomized trials in education. *Educational Evaluation and Policy Analysis, 29*(1), 60–87. https://doi.org/10.3102/0162373707299706
 - Hutchings, P., & Shulman, L. S. (1999). The scholarship of teaching: New elaborations, new developments. *Change, 31*(5), 10–15. https://doi.org/10.1080/00091389909604218
@@ -146,10 +159,12 @@ PI 觀察到，使用問卷的報告常常逐題列出描述統計。這可能�
 - Liddell, T. M., & Kruschke, J. K. (2018). Analyzing ordinal data with metric models: What could possibly go wrong? *Journal of Experimental Social Psychology, 79*, 328–348. https://doi.org/10.1016/j.jesp.2018.08.009
 - Morris, S. B. (2008). Estimating effect sizes from pretest-posttest-control group designs. *Organizational Research Methods, 11*(2), 364–386. https://doi.org/10.1177/1094428106291059
 - Norman, G. (2010). Likert scales, levels of measurement and the "laws" of statistics. *Advances in Health Sciences Education, 15*(5), 625–632. https://doi.org/10.1007/s10459-010-9222-y
+- Panjwani, A. A., Gurung, R. A. R., & Revenson, T. A. (2017). The teaching of undergraduate health psychology. *Teaching of Psychology, 44*(3), 268–273. https://doi.org/10.1177/0098628317712786
 - Rothman, K. J. (1990). No adjustments are needed for multiple comparisons. *Epidemiology, 1*(1), 43–46. https://doi.org/10.1097/00001648-199001000-00010
 - Sullivan, G. M., & Artino, A. R. (2013). Analyzing and interpreting data from Likert-type scales. *Journal of Graduate Medical Education, 5*(4), 541–542. https://doi.org/10.4300/JGME-5-4-18
 - Vickers, A. J., & Altman, D. G. (2001). Analysing controlled trials with baseline and follow up measurements. *BMJ, 323*(7321), 1123–1124. https://doi.org/10.1136/bmj.323.7321.1123
 - Wilkinson, L., & the Task Force on Statistical Inference. (1999). Statistical methods in psychology journals: Guidelines and explanations. *American Psychologist, 54*(8), 594–604. https://doi.org/10.1037/0003-066X.54.8.594
+- Wilson-Doenges, G., & Gurung, R. A. R. (2013). Benchmarks for scholarly investigations of teaching and learning. *Australian Journal of Psychology, 65*(1), 63–70. https://doi.org/10.1111/ajpy.12011
 - Yarkoni, T. (2022). The generalizability crisis. *Behavioral and Brain Sciences, 45*, e1. https://doi.org/10.1017/S0140525X20001685
 
 所有文獻都在 2026-12-19 經 Scite 查證：DOI 存在，沒有撤稿紀錄。Carifio & Perla (2007) 內容相關，但它的期刊列在 Scite 的掠奪性期刊名單上，所以不引用。
@@ -158,4 +173,5 @@ PI 觀察到，使用問卷的報告常常逐題列出描述統計。這可能�
 
 | 日期 | 內容 |
 |---|---|
+| 2026-12-19 | 第 4 節新增與 Teaching of Psychology 的對照；依 PI 意見用「研究規範」而非「統計規範」，因為不少計畫採質性研究 |
 | 2026-12-19 | 初版。PI 確認大綱：「教師同時是研究者」以教育部文件為依據；描述統計對照表只連到 PR #1；本文件偏重科學哲學層次的定位（第 1 節） |
