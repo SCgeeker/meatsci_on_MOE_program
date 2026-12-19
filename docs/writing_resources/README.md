@@ -15,10 +15,11 @@
 | 保留樣本結果 | [`../holdout_results.md`](../holdout_results.md) | 定稿 | 方法／結果：篩選規則 0.1.1 的漏判與誤判 |
 | 保留樣本建議 | [`../holdout_recommendations.md`](../holdout_recommendations.md) | 供 PI 決定 | 抽樣框架、量測誤差、限制 |
 | PreCheck 評判原則 | [`../precheck_adaptation.md`](../precheck_adaptation.md) | PI 已定方向 | 編碼與分析設計 |
+| 成果報告格式（114 年度原檔、111–113 年度推測） | [`../report_template_notes.md`](../report_template_notes.md) | 114 年度為原檔；111–113 年度為推測 | 研究背景、範本版本判斷、各年度篇幅規定 |
 | 學門格式與內容差異 | `../discipline_profile.md`（[PR #1](https://github.com/SCgeeker/meatsci_on_MOE_program/pull/1)，合併後生效） | 待合併 | 編碼系統選擇（PI 選 C：共通核心＋設計類型分支） |
 | v0.2 編碼本草案 | `../../codebook/manual_coding_v0.2_draft.yaml`（PR #1） | 草案，未試編 | 編碼欄位 |
 | 量化報告統計資訊清單（42 項） | [`reporting_standards_checklist.md`](reporting_standards_checklist.md)（[線上版](https://claude.ai/artifact/Riz1fhghCUYWqzymNsWzD8)） | **持續更新的背景文件** | 報告標準（JARS-Quant、CONSORT 2025 等）與 v0.2 缺口；文獻回顧、編碼依據 |
-| 教學實踐計畫與期刊的統計規範 | [`funder_journal_stat_guidelines.md`](funder_journal_stat_guidelines.md)（[線上版](https://claude.ai/artifact/9BEUGhSFfsFgSWHSL6DWQ9)） | 快照；缺 111–114 年度報告格式原檔 | 研究背景：制度未要求，缺漏記為「未報告」 |
+| 教學實踐計畫與期刊的統計規範 | [`funder_journal_stat_guidelines.md`](funder_journal_stat_guidelines.md)（[線上版](https://claude.ai/artifact/9BEUGhSFfsFgSWHSL6DWQ9)） | 快照；已補 114 年度格式；111、112 及 113 年度一年期原檔無法取得 | 研究背景：制度未要求，缺漏記為「未報告」 |
 | 後設科學領域定位 | [`metascience_landscape.md`](metascience_landscape.md)、[`metascience_conference_coding.csv`](metascience_conference_coding.csv) | 快照；單人分類 | 研究缺口與貢獻、投稿定位 |
 
 ## 更新方式
