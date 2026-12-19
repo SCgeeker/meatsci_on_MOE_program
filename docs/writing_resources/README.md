@@ -20,6 +20,7 @@
 | v0.2 編碼本草案 | `../../codebook/manual_coding_v0.2_draft.yaml`（PR #1） | 草案，未試編 | 編碼欄位 |
 | 量化報告統計資訊清單（42 項） | [`reporting_standards_checklist.md`](reporting_standards_checklist.md)（[線上版](https://claude.ai/artifact/Riz1fhghCUYWqzymNsWzD8)） | **持續更新的背景文件** | 報告標準（JARS-Quant、CONSORT 2025 等）與 v0.2 缺口；文獻回顧、編碼依據 |
 | 教學實踐計畫與期刊的統計規範 | [`funder_journal_stat_guidelines.md`](funder_journal_stat_guidelines.md)（[線上版](https://claude.ai/artifact/9BEUGhSFfsFgSWHSL6DWQ9)） | 快照；已補 114 年度格式；111、112 及 113 年度一年期原檔無法取得 | 研究背景：制度未要求，缺漏記為「未報告」 |
+| 良好統計實務 | [`good_statistical_practice.md`](good_statistical_practice.md) | 初版，待 PI 審閱 | 主張、設計和模型是否相稱；問卷資料、小樣本、非隨機分派、教師即研究者的建議做法（建議，不是評分標準） |
 | 後設科學領域定位 | [`metascience_landscape.md`](metascience_landscape.md)、[`metascience_conference_coding.csv`](metascience_conference_coding.csv) | 快照；單人分類 | 研究缺口與貢獻、投稿定位 |
 
 ## 更新方式
