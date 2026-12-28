@@ -47,3 +47,23 @@ def test_abstracts_resume_retries_only_failed(tmp_path, monkeypatch):
     ts.cmd_abstracts(NS(no_pdf=True, keep="none", out=write(tmp_path / "s.jsonl", done), pdf_dir=str(tmp_path),
                         records=write(tmp_path / "r.jsonl", recs()), years=None, limit=0, url=ts.BASE, template=None, delay=0))
     assert asked == ["r1", "r2"]
+
+
+def test_abstracts_records_hash_date_and_refstop(tmp_path, monkeypatch):
+    import hashlib
+    from datetime import datetime
+    import method_screen as ms
+    pdf = b"%PDF-1.4 fake"
+    monkeypatch.setattr(ts, "sync_playwright", lambda: contextlib.nullcontext())
+    monkeypatch.setattr(ts, "launch", lambda p, a: (NS(close=lambda: None), None))
+    monkeypatch.setattr(ts, "fetch_pdf", lambda ctx, o, r, t: (pdf, {"id": r["id"], "is_pdf": True}))
+    monkeypatch.setattr(ms, "pdf_text", lambda b, n: ("", 1))
+    out = tmp_path / "s.jsonl"
+    ts.cmd_abstracts(NS(no_pdf=False, keep="inferential,descriptive,qualitative,unclear", out=str(out),
+                        pdf_dir=str(tmp_path / "pdfs"), records=write(tmp_path / "r.jsonl", recs(1)), years=None,
+                        limit=0, url=ts.BASE, template=None, delay=0, max_pages=0, dump_text=0, text_dir=str(tmp_path)))
+    row = json.loads(out.read_text(encoding="utf-8"))
+    assert row["sha256"] == hashlib.sha256(pdf).hexdigest()
+    assert datetime.fromisoformat(row["fetched_at"]).tzinfo is not None
+    assert "refstop_at_risk" in row
+    assert (tmp_path / "pdfs" / row["pdf_saved"]).read_bytes() == pdf

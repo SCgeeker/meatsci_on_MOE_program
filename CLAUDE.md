@@ -19,6 +19,12 @@ uv run python scraper/tpr_site.py crawl --channel msedge --resume
 # 篩選研究取向（重跑自動接續，失敗的會重試）。預設輸出 data/screen.jsonl 是舊版結果，程式會拒絕續傳，須另指定 --out
 uv run python scraper/tpr_site.py abstracts --channel msedge --out data/screen_v011.jsonl [--years 107] [--limit 20]
 
+# 正式全量（2026-12-28 起於 office 執行）：保存全部類別的 PDF，每份記錄 sha256、fetched_at 與 refstop_* 診斷
+uv run python scraper/tpr_site.py abstracts --channel msedge --out data/screen_v011.jsonl --pdf-dir data/pdfs_v011 --keep inferential,descriptive,qualitative,unclear
+
+# 「參考資料」小標題提早結束搜尋的 at-risk 診斷（不改標籤）；對本機 PDF
+uv run python analysis/refstop_diag.py data/pdfs_holdout --out data/holdout_refstop.csv
+
 # 改了編碼本關鍵詞後重新分類，不必重新下載
 uv run python analysis/method_screen.py --reclassify data/screen_v011.jsonl --out data/method_screen_v011.csv
 

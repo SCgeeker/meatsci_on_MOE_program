@@ -26,11 +26,12 @@ tpr.moe.edu.tw 成果報告專用爬蟲（依 2026-12 探勘結果撰寫）
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
 import time
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -436,6 +437,7 @@ def cmd_abstracts(a):
        只有 --keep 指定的類別才把 PDF 存到硬碟（供後續全文的設計—模型編碼）。"""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
     from method_screen import pdf_text, extract_report, classify, load_cues, stale_versions, EXTRACT_VERSION
+    from refstop_diag import refstop_diag
 
     cues = load_cues()
     keep = set() if a.no_pdf or (a.keep or "").strip().lower() in ("", "none") else \
@@ -470,9 +472,13 @@ def cmd_abstracts(a):
                 row = {k: r.get(k) for k in FIELDS}
                 row.update({k: v for k, v in entry.items() if k not in ("id", "projectYear")})
                 if b:
+                    # 報告可能被抽換：記錄下載時間與檔案雜湊值（docs/report_template_notes.md）
+                    row.update(sha256=hashlib.sha256(b).hexdigest(),
+                               fetched_at=datetime.now().astimezone().isoformat(timespec="seconds"))
                     try:
                         text, n_pages = pdf_text(b, a.max_pages)
                         rep = extract_report(text)
+                        row.update(refstop_diag(text))
                         row.update(n_pages=n_pages, text_chars=len(text),
                                    likely_scanned=len(text.strip()) < 200 * max(1, min(n_pages, 3)), **rep)
                         row.update(classify(r.get("projectName", ""), rep, cues))
