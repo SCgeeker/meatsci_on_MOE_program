@@ -23,6 +23,7 @@ changelog:
   - "0.2-draft PI 決定描述統計做法：新增 descriptives_listed（只標記列出了哪些描述統計，不用來重算效果量），取代提案"
   - "0.2-draft 構念改為「描述統計與所用模型的相符程度」：擴充 descriptives_listed，新增 descriptives_breakdown、focal_test；新增程式換算的 descriptives_model_match 與 descriptives_beyond_model（草案）"
   - "0.2-draft 「列得過細」改指問卷逐題列出：以事實欄位 survey_descriptives_level 取代 descriptives_beyond_model；breakdown 新增 all_cells；只列 n 改記 insufficient"
+  - "0.2-draft 新增 core.interpretation（RQ2 下另立一類，不屬透明度維度、不影響 design_model_fit）：focal_test_answers_rq、nonsig_interpretation（含 nonsig_scope）、magnitude_interpreted，只記作者怎麼寫。統計軟體、含與不含排除資料的結果不設欄；現有欄位不刪，縮減等試編後再定"
 
 # ---------------------------------------------------------------------------
 # 編碼員（precheck_adaptation.md §5.6）
@@ -166,6 +167,35 @@ core:
     stats_in_images: [yes, no]                      # 統計表只以圖片呈現，文字擷取不到
     ethics_review_or_consent: [irb, consent_only, none_stated]
     causal_language: [strong, hedged, none]
+
+  # 解讀（RQ2 下另立一類，PI 同意方向，2026-12-29）：只記作者怎麼寫，不評對錯。
+  #   不屬於透明度維度（不列入 dimensions、不用 transparency_values 換算等級），也不影響 design_model_fit。
+  #   用途：探索「推論統計是基於研究問題需要，還是回應社群期望」的痕跡假設。報告看不到動機，
+  #   這些欄位只是間接痕跡；兩種動機可以並存，統計訓練不足也會留下相同痕跡。動機須以後續訪談或問卷確認，
+  #   且年度趨勢已先看過，OSF 登錄時須註明。
+  #   依據：推論統計建議做法彙整（G1、G2；AERA 5.10、ASA 2016、Psychonomic 5、Lakens 2017）。
+  #   只在 has_quant_component = inferential 時填，其他報告 NA。
+  interpretation:
+    focal_test_answers_rq: [yes, partial, no, no_rq_stated, NA]
+    #   焦點檢定是否回答報告自己列的研究問題（比對焦點檢定的結果變項與比較，和報告列出的研究問題或目的）
+    #   yes：變項與比較都對應某一研究問題；partial：對應研究問題的構念，但比較方式或對象不同
+    #   （例如研究問題問兩種教法的差異，檢定只做實驗組前後測）；no：沒有對應任何研究問題；
+    #   no_rq_stated：報告沒有列研究問題或目的（107 年度範本無此章，須搭配 template_version 解讀）
+    #   注意：focal_claim_source = first_rq 時，焦點主張是依研究問題選出的，yes 的比例會偏高；分析時分開呈現
+    nonsig_interpretation: [inconclusive, no_effect_claimed, equivalence_tested, not_discussed, NA]
+    nonsig_scope: [focal, other_result, NA]
+    #   報告中有不顯著的推論結果時，作者如何解讀。焦點結果不顯著時看焦點結果（focal）；
+    #   焦點顯著時，看報告中第一個不顯著的推論結果（other_result）；沒有不顯著結果時兩欄都 NA
+    #   inconclusive：寫成證據不足、無法下結論，或歸因於樣本小、檢定力不足
+    #   no_effect_claimed：寫成「沒有影響」「一樣有效」「無差異」等，當作效果不存在
+    #   equivalence_tested：以等同性檢定或貝氏方法支持「沒有差異」
+    #   not_discussed：列出不顯著結果但沒有解讀
+    magnitude_interpreted: [significance_only, size_stated, practical_meaning, NA]
+    #   焦點結果的效果大小如何解讀
+    #   significance_only：只以是否達顯著下結論（例如「達顯著，可見教學有效」）
+    #   size_stated：說了差異或效果量的大小（例如「平均進步 8 分」「中度效果」），但未連到教學意義
+    #   practical_meaning：以教學、評量或學習的實際意義解讀大小（例如相當於多少分數等第、與往年差距比較）
+    #   與 results_interpreted_in_text（透明度：有沒有說明方向與意義）不同，本欄記解讀的層次
 
   fit_judgement:
     # 只在 has_quant_component = inferential 時填；針對焦點主張，判準依所屬分支
