@@ -11,7 +11,7 @@ tpr.moe.edu.tw 成果報告專用爬蟲（依 2026-12 探勘結果撰寫）
 
 子命令：
   discover  深入探勘（只需跑一次）：換頁時的請求、?page=N 是否有效、點 PDF 後的網址/請求、
-            JS 中出現的 /heeact/api/ 端點。結果存 data/discover/，請推上 repo。
+            JS 中出現的 /heeact/api/ 端點。結果存 data/discover/（含主持人姓名，不可推上 repo）。
   crawl     逐頁擷取結構化清單 → data/records.jsonl（可 --resume）
   pdfs      依 records.jsonl 經官方 API 下載已公開的 PDF（可 --years / --limit）
   abstracts 抽封面欄位＋方法段落，判斷量化/質性；預設只保留量化、混合、無法判斷者的 PDF
@@ -273,7 +273,7 @@ def cmd_discover(a):
     brief["pdf_ids_in_urls"] = pdf_info.get("record_ids_seen_in_urls")
     brief["api_paths_in_js"] = sorted(api_hits)
     print(json.dumps(brief, ensure_ascii=False, indent=1))
-    print(f"\n完整結果在 {out}/ ，請 git add 後推上 repo。")
+    print(f"\n完整結果在 {out}/（含主持人姓名，不可推上 repo）")
 
 
 # --------------------------------------------------------------------------- crawl
