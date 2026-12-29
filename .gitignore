@@ -7,5 +7,13 @@ __pycache__/
 data/holdout_*
 data/format_pilot_*
 data/text_format_pilot/
-# 例外：PI 決定公開的 60 份樣本（見 samples/holdout60/README.md）
-!samples/holdout60/pdfs/*.pdf
+data/screen_v*.jsonl
+data/audit_list.csv
+# 含主持人姓名或報告全文的清單、試跑紀錄與網頁擷取，只留本機（見 docs/personal_data_removal.md）
+data/records*.jsonl
+data/screen*.jsonl
+data/abstracts*.jsonl
+data/method_screen*.csv
+data/text_samples/
+data/probe/
+data/discover/

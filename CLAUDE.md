@@ -19,6 +19,12 @@ uv run python scraper/tpr_site.py crawl --channel msedge --resume
 # 篩選研究取向（重跑自動接續，失敗的會重試）。預設輸出 data/screen.jsonl 是舊版結果，程式會拒絕續傳，須另指定 --out
 uv run python scraper/tpr_site.py abstracts --channel msedge --out data/screen_v011.jsonl [--years 107] [--limit 20]
 
+# 正式全量（2026-12-28 起於 office 執行）：保存全部類別的 PDF，每份記錄 sha256、fetched_at 與 refstop_* 診斷
+uv run python scraper/tpr_site.py abstracts --channel msedge --out data/screen_v011.jsonl --pdf-dir data/pdfs_v011 --keep inferential,descriptive,qualitative,unclear
+
+# 「參考資料」小標題提早結束搜尋的 at-risk 診斷（不改標籤）；對本機 PDF
+uv run python analysis/refstop_diag.py data/pdfs_v011 --out data/refstop.csv
+
 # 改了編碼本關鍵詞後重新分類，不必重新下載
 uv run python analysis/method_screen.py --reclassify data/screen_v011.jsonl --out data/method_screen_v011.csv
 
@@ -50,7 +56,7 @@ tpr_site.py crawl ─▶ records.jsonl ─▶ tpr_site.py abstracts ─▶ 篩�
 ```
 
 - **正式爬蟲是 `scraper/tpr_site.py`**。`tpr_crawl.py` 是已完成任務的通用探勘工具；README 前段的 `probe`／`list`／`pdfs` 步驟屬於舊流程。
-- **網站機制**：清單資料嵌在 Next.js 的 RSC payload（`self.__next_f.push`），以 `?page=N` 分頁。PDF 要先 POST GUID 到 `/heeact/api/Report/DownloadReportFile` 取得路徑，再 GET 並轉址。只處理 `publishDate` 已過的報告。探勘證據在 `data/discover/`。
+- **網站機制**：清單資料嵌在 Next.js 的 RSC payload（`self.__next_f.push`），以 `?page=N` 分頁。PDF 要先 POST GUID 到 `/heeact/api/Report/DownloadReportFile` 取得路徑，再 GET 並轉址。只處理 `publishDate` 已過的報告。探勘證據在 `data/discover/`（repo 只留去識別的兩個 JSON）。
 - **`codebook/design_model_fit.yaml` 是所有關鍵詞與規則的單一來源**，兩支分析程式都讀它，但使用不同區塊：
   - `method_screen`、`stat_tests`、`body_screen`、`design_guess` → `method_screen.py`。`stat_tests` 是檢定名稱的共用清單，載入時併入 `method_screen.quant_inferential` 與 `body_screen.strict`，新增檢定名稱只改這裡。`design_guess` 依序比對，第一個命中者勝出，順序有意義。
   - `*_cues`、`mismatch_rules` → `prescreen_reports.py`。規則的 `when` 只能用線索名稱、`is_quantitative`、`and/or/not` 與括號；拼錯的名稱會被靜默當成 False。
@@ -62,7 +68,7 @@ tpr_site.py crawl ─▶ records.jsonl ─▶ tpr_site.py abstracts ─▶ 篩�
 ## 容易出錯之處
 
 - `--reclassify` 只重跑 `classify()`，用的是 JSONL 內已存的段落、`stat_snippets` 與 `n_stat_strings`。若改的是擷取規則，必須更新 `EXTRACT_VERSION`，並用新的 `--out` 重新擷取；`abstracts` 遇到不同版本的輸出檔會停止。
-- 現行標籤是 `inferential / descriptive / qualitative / unclear`，另記 `has_qual`。repo 內的 `data/screen.jsonl` 與 `data/abstracts.jsonl` 是 0.1.1 之前的 17 份 114 年度試跑，沒有 `stat_snippets`；對它們 `--reclassify` 會漏判只在成果段落寫到檢定的報告。
+- 現行標籤是 `inferential / descriptive / qualitative / unclear`，另記 `has_qual`。本機的 `data/screen.jsonl` 與 `data/abstracts.jsonl`（不在 repo）是 0.1.1 之前的 17 份 114 年度試跑，沒有 `stat_snippets`；對它們 `--reclassify` 會漏判只在成果段落寫到檢定的報告。
 - `method_suspect=True` 表示段落過長、停在參考文獻或找不到起訖標題，擷取結果要人工檢視。
 - Python 的 `\b` 在中文旁不成立（中文字屬於 `\w`），正規表達式改用 `(?<![A-Za-z])` 這類邊界。
 - 114 年度格式沒有摘要，研究取向靠「研究設計與方法」段落判斷。AI 使用聲明的範本含「統計分析」等詞，必須排除在分類文字之外。
@@ -83,5 +89,5 @@ tpr_site.py crawl ─▶ records.jsonl ─▶ tpr_site.py abstracts ─▶ 篩�
 - 編碼本 v0.2 與分析計畫定稿並在 OSF 登錄後，才開始正式編碼。
 - 結果只以整體或分組層次呈現，不點名個別計畫或主持人。
 - 爬蟲保留預設的請求間隔。
-- 原始 PDF 不進 git（`.gitignore` 排除 `data/pdfs/`、`data/pdfs_*/`、`*.pdf`），保留樣本的 `data/holdout_*` 也已排除。**例外**：`samples/holdout60/` 的 60 份 PDF 與學門對照表由 PI 決定公開（2026-12-17），不要移除；程式標籤與 PI 的個別判讀仍不可推上去。`data/` 的其他檔案**沒有**被排除，README 寫的「`data/` 不進 git」與實際不符：`records.jsonl`、`screen.jsonl` 等已在版本控制中，且含主持人姓名。新增或更新 `data/` 檔案前，先向使用者確認是否要提交。commit 時要逐檔指定，不要用 `git add -A` 或 `git add data`。
-- 分支上的 `data/records.jsonl` 只有試抓的 30 筆；完整清單是 11,872 筆。執行 checkout、restore、stash、pull 或 merge 前，先確認不會蓋掉本機的完整版。
+- 原始 PDF 不進 git（`.gitignore` 排除 `data/pdfs/`、`data/pdfs_*/`、`*.pdf`），保留樣本的 `data/holdout_*` 也已排除。報告 PDF 只存在 office，不同步到 laptop，GitHub 也不備份（2026-12-29 PI 決定）。`samples/holdout60/` 的 60 份 PDF 曾於 2026-12-17 作為例外推上 GitHub，已於 2026-12-29 移出版本控制（舊 commit 仍有），只留 `manifest.csv` 與說明；程式標籤與 PI 的個別判讀不可推上去。同日 laptop 同步永久刪除了 office 的這 60 份，PI 決定不復原；其他測試用 PDF 資料夾（`data/pdfs`、`pdfs_format_pilot`、`pdfs_holdout`、`pdfs_holdout_blind`、`text_format_pilot`）也已刪除，每個檔案的 sha256 與在 `pdfs_v011` 對應的檔名記在 `data/removed_test_folders_20261229.csv`，370 份 PDF 都在 `pdfs_v011` 有相同的一份。`holdout_review.py` 與 `holdout_sample.py draw` 需要的盲評 PDF 資料夾已不存在。含主持人姓名或報告全文的 `records.jsonl`、`screen.jsonl`、`abstracts.jsonl`、`method_screen*.csv`、`text_samples/` 與網頁擷取檔，已於 2026-12-29 依 PI 要求移出版本控制並加入 `.gitignore`，只留本機（見 `docs/personal_data_removal.md`）；不可用 `git add -f` 加回。新增或更新 `data/` 檔案前，先向使用者確認是否要提交。commit 時要逐檔指定，不要用 `git add -A` 或 `git add data`。
+- 完整清單 `data/records.jsonl`（11,872 筆）只在本機。舊 commit 仍追蹤同名的 30 筆試抓版：從舊版更新，或切換到尚未移除的分支前，先依 `docs/personal_data_removal.md` 備份，否則完整版可能被覆蓋或刪除。

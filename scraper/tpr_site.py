@@ -11,7 +11,7 @@ tpr.moe.edu.tw 成果報告專用爬蟲（依 2026-12 探勘結果撰寫）
 
 子命令：
   discover  深入探勘（只需跑一次）：換頁時的請求、?page=N 是否有效、點 PDF 後的網址/請求、
-            JS 中出現的 /heeact/api/ 端點。結果存 data/discover/，請推上 repo。
+            JS 中出現的 /heeact/api/ 端點。結果存 data/discover/（含主持人姓名，不可推上 repo）。
   crawl     逐頁擷取結構化清單 → data/records.jsonl（可 --resume）
   pdfs      依 records.jsonl 經官方 API 下載已公開的 PDF（可 --years / --limit）
   abstracts 抽封面欄位＋方法段落，判斷量化/質性；預設只保留量化、混合、無法判斷者的 PDF
@@ -26,11 +26,12 @@ tpr.moe.edu.tw 成果報告專用爬蟲（依 2026-12 探勘結果撰寫）
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
 import time
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -272,7 +273,7 @@ def cmd_discover(a):
     brief["pdf_ids_in_urls"] = pdf_info.get("record_ids_seen_in_urls")
     brief["api_paths_in_js"] = sorted(api_hits)
     print(json.dumps(brief, ensure_ascii=False, indent=1))
-    print(f"\n完整結果在 {out}/ ，請 git add 後推上 repo。")
+    print(f"\n完整結果在 {out}/（含主持人姓名，不可推上 repo）")
 
 
 # --------------------------------------------------------------------------- crawl
@@ -436,6 +437,7 @@ def cmd_abstracts(a):
        只有 --keep 指定的類別才把 PDF 存到硬碟（供後續全文的設計—模型編碼）。"""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
     from method_screen import pdf_text, extract_report, classify, load_cues, stale_versions, EXTRACT_VERSION
+    from refstop_diag import refstop_diag
 
     cues = load_cues()
     keep = set() if a.no_pdf or (a.keep or "").strip().lower() in ("", "none") else \
@@ -470,9 +472,13 @@ def cmd_abstracts(a):
                 row = {k: r.get(k) for k in FIELDS}
                 row.update({k: v for k, v in entry.items() if k not in ("id", "projectYear")})
                 if b:
+                    # 報告可能被抽換：記錄下載時間與檔案雜湊值（docs/report_template_notes.md）
+                    row.update(sha256=hashlib.sha256(b).hexdigest(),
+                               fetched_at=datetime.now().astimezone().isoformat(timespec="seconds"))
                     try:
                         text, n_pages = pdf_text(b, a.max_pages)
                         rep = extract_report(text)
+                        row.update(refstop_diag(text))
                         row.update(n_pages=n_pages, text_chars=len(text),
                                    likely_scanned=len(text.strip()) < 200 * max(1, min(n_pages, 3)), **rep)
                         row.update(classify(r.get("projectName", ""), rep, cues))
