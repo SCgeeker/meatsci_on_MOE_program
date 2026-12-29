@@ -3,8 +3,8 @@
 
 用法（在能連上 RAP 的電腦執行，只需 Python 3.9 以上，不必安裝套件）：
     先設定環境變數 RAP_API_KEY，再執行
-    python rap_capability_test.py --dry-run     # 只列出要做的測試，不連線
-    python rap_capability_test.py --out-dir <repo 外的資料夾>   # 正式測試
+    python rap_capability_check.py --dry-run     # 只列出要做的測試，不連線
+    python rap_capability_check.py --out-dir <repo 外的資料夾>   # 正式測試
 輸出：rap_test_raw.jsonl（原始回應）、rap_test_summary.csv（結果）。兩者都不含金鑰。
 """
 import argparse, base64, csv, json, os, random, struct, sys, time, urllib.error, urllib.request, zlib
