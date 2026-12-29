@@ -19,6 +19,12 @@ uv run python scraper/tpr_site.py crawl --channel msedge --resume
 # 篩選研究取向（重跑自動接續，失敗的會重試）。預設輸出 data/screen.jsonl 是舊版結果，程式會拒絕續傳，須另指定 --out
 uv run python scraper/tpr_site.py abstracts --channel msedge --out data/screen_v011.jsonl [--years 107] [--limit 20]
 
+# 正式全量（2026-12-28 起於 office 執行）：保存全部類別的 PDF，每份記錄 sha256、fetched_at 與 refstop_* 診斷
+uv run python scraper/tpr_site.py abstracts --channel msedge --out data/screen_v011.jsonl --pdf-dir data/pdfs_v011 --keep inferential,descriptive,qualitative,unclear
+
+# 「參考資料」小標題提早結束搜尋的 at-risk 診斷（不改標籤）；對本機 PDF
+uv run python analysis/refstop_diag.py data/pdfs_v011 --out data/refstop.csv
+
 # 改了編碼本關鍵詞後重新分類，不必重新下載
 uv run python analysis/method_screen.py --reclassify data/screen_v011.jsonl --out data/method_screen_v011.csv
 
@@ -83,5 +89,5 @@ tpr_site.py crawl ─▶ records.jsonl ─▶ tpr_site.py abstracts ─▶ 篩�
 - 編碼本 v0.2 與分析計畫定稿並在 OSF 登錄後，才開始正式編碼。
 - 結果只以整體或分組層次呈現，不點名個別計畫或主持人。
 - 爬蟲保留預設的請求間隔。
-- 原始 PDF 不進 git（`.gitignore` 排除 `data/pdfs/`、`data/pdfs_*/`、`*.pdf`），保留樣本的 `data/holdout_*` 也已排除。**例外**：`samples/holdout60/` 的 60 份 PDF 與學門對照表由 PI 決定公開（2026-12-17），不要移除；程式標籤與 PI 的個別判讀仍不可推上去。`data/` 的其他檔案**沒有**被排除，README 寫的「`data/` 不進 git」與實際不符：`records.jsonl`、`screen.jsonl` 等已在版本控制中，且含主持人姓名。新增或更新 `data/` 檔案前，先向使用者確認是否要提交。commit 時要逐檔指定，不要用 `git add -A` 或 `git add data`。
+- 原始 PDF 不進 git（`.gitignore` 排除 `data/pdfs/`、`data/pdfs_*/`、`*.pdf`），保留樣本的 `data/holdout_*` 也已排除。報告 PDF 只存在 office，不同步到 laptop，GitHub 也不備份（2026-12-29 PI 決定）。`samples/holdout60/` 的 60 份 PDF 曾於 2026-12-17 作為例外推上 GitHub，已於 2026-12-29 移出版本控制（舊 commit 仍有），只留 `manifest.csv` 與說明；程式標籤與 PI 的個別判讀不可推上去。同日 laptop 同步永久刪除了 office 的這 60 份，PI 決定不復原；其他測試用 PDF 資料夾（`data/pdfs`、`pdfs_format_pilot`、`pdfs_holdout`、`pdfs_holdout_blind`、`text_format_pilot`）也已刪除，每個檔案的 sha256 與在 `pdfs_v011` 對應的檔名記在 `data/removed_test_folders_20261229.csv`，370 份 PDF 都在 `pdfs_v011` 有相同的一份。`holdout_review.py` 與 `holdout_sample.py draw` 需要的盲評 PDF 資料夾已不存在。`data/` 的其他檔案**沒有**被排除，README 寫的「`data/` 不進 git」與實際不符：`records.jsonl`、`screen.jsonl` 等已在版本控制中，且含主持人姓名。新增或更新 `data/` 檔案前，先向使用者確認是否要提交。commit 時要逐檔指定，不要用 `git add -A` 或 `git add data`。
 - 分支上的 `data/records.jsonl` 只有試抓的 30 筆；完整清單是 11,872 筆。執行 checkout、restore、stash、pull 或 merge 前，先確認不會蓋掉本機的完整版。
