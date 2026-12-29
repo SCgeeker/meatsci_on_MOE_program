@@ -15,15 +15,19 @@
 
 程式與測試不需要 repo 內有這些檔案。但 `holdout_sample.py` 與 `pilot_sample.py` 要讀**本機**的 `data/abstracts.jsonl`、`data/screen.jsonl` 來排除看過的報告，所以本機的檔案要留著。
 
-移出後，舊 commit 仍看得到這些內容，要改寫歷史才能清除。
+## 歷史改寫
 
-## 本機更新步驟（office 與 laptop 各做一次）
+同日依 PI 決定，用 `git filter-repo` 從所有分支的歷史清除上表檔案與 `samples/holdout60/pdfs/` 的 60 份 PDF（其中也有主持人姓名），並強制推送。各分支最新版的其他內容不變，但所有 commit 編號都改變；規則 0.1.1 的凍結 commit 現在是 `8e5bddf`。repo 文件引用的編號已更新，新舊對照表由 PI 保存，不放在 repo。
 
-更新時，git 會刪除本機未改過的上述檔案；`data/records.jsonl` 若已改成完整版，git 會停下來拒絕更新。**此時不要用 `git stash`、`git checkout -f` 或 `git reset --hard` 繞過**，照下列步驟做。
+GitHub 可能仍暫存舊 commit，知道舊編號的人還能開啟，要由 repo 擁有者請 GitHub 客服清除。
 
-**先暫停 office 與 laptop 之間的同步，兩台都完成後再恢復。** 同步會把一台的刪除傳到另一台。
+## 本機對齊步驟（office 與 laptop 各做一次）
 
-在 repo 資料夾開 PowerShell，逐段執行，前一段結果不對就停下。
+**不可直接 `git pull`、merge 或 push 舊副本**：這會把含姓名的舊歷史帶回 repo。
+
+**先暫停 office 與 laptop 之間的同步，兩台都完成後再恢復。** 對齊時 git 會刪除本機的試跑檔，同步會把刪除傳到另一台。
+
+在 repo 資料夾開 PowerShell，逐段執行，結果與說明不同就停下，不要往下做。
 
 ```powershell
 # 1. 備份到 repo 與同步路徑之外（不含 22 GB 的 PDF）
@@ -31,12 +35,15 @@ $bk = "$HOME\tpr_backup_20261229"
 robocopy data $bk /E /XD pdfs_v011
 (Get-Content "$bk\records.jsonl" -Encoding UTF8).Count    # office 應為 11872
 
-# 2. 確認沒有其他未提交的修改；除了 data/records.jsonl，有別的「 M」就先停下
-git status --short
+# 2. 確認沒有未提交的修改與未推送的 commit（要在 fetch 之前做）
+git status --short                                        # 只能有「 M data/records.jsonl」或「??」開頭的檔案
+git stash list                                            # 應該沒有輸出
+git log --branches --not --remotes --oneline              # 應該沒有輸出
 
-# 3. 把 records.jsonl 暫時還原成 git 的版本（完整版已在備份），再更新
-git restore data/records.jsonl
-git pull --ff-only
+# 3. 對齊：目前分支改成 GitHub 的新版本
+git fetch --prune origin
+$b = git branch --show-current
+git reset --hard "origin/$b"
 
 # 4. 只補回被刪掉的檔案，不覆蓋現有檔案
 robocopy $bk data /E /XC /XN /XO
@@ -44,9 +51,13 @@ robocopy $bk data /E /XC /XN /XO
 # 5. 確認
 (Get-Content data\records.jsonl -Encoding UTF8).Count     # 與第 1 步相同
 git status --short                                        # 不應出現上表移出的檔案
+
+# 6. 刪除其他舊的本機分支（之後 git switch <分支> 會從 GitHub 重新建立）
+git branch | Where-Object { $_ -notmatch '^\*' } | ForEach-Object { git branch -D $_.Trim() }
 ```
 
 - robocopy 的結束代碼 0–7 都是成功。
 - laptop 若沒有完整清單，第 1 步的筆數會是 30，其餘步驟相同。
-- 本機若還有其他分支，切換到尚未更新的分支前先看 `git ls-tree -r <分支> data`；仍列出 `data/records.jsonl` 就先更新該分支。
-- 確認無誤後，備份至少保留到兩台都更新完成。
+- 第 3 步的 `reset --hard` 只在第 1、2 步都正確時才安全。
+- 步驟只在 Linux 上模擬過 git 的部分，PowerShell 指令未在 Windows 實測。
+- 備份至少保留到兩台都完成。
