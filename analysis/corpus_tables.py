@@ -15,8 +15,8 @@
     第一個 --sheet 為主要結果；排除「無法判斷」。
   - 各組套用相同錯誤率。另列「抵銷誤判率」：該組誤判率要到多少，校正後比例才會等於整體。
   - 少於 MIN_CELL 份的組合併；合併後仍不足則不列比例。
-  - 學校類型例外（2026-12-29 PI 決定，看過分組結果後）：不合併；少於 MIN_CELL 份或少於 FEW_SCHOOLS 所學校的類型，
-    只列校名，不列份數與比例。
+  - 學校類型（2026-12-29 PI 決定，看過分組結果後；取代同日「不合併、只列校名」的決定）：
+    公私立大學與公私立技專校院以外的類型，一律列為「其他」。分析表保留網站原始類型。
   - design_guess 未經驗證，只列字眼出現的次數。R1–R7 旗標不在此輸出（等 OSF 登錄）。
 """
 from __future__ import annotations
@@ -36,7 +36,8 @@ import holdout_score as hs  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 LABELS = ("inferential", "descriptive", "qualitative", "unclear")
 MIN_CELL, SEED, REPS = 10, 20261229, 20_000
-FEW_SCHOOLS = 3
+MAIN_SCHOOL_TYPES = ("公立大學", "公立技專校院", "私立大學", "私立技專校院")
+OTHER_SCHOOL = "其他"
 MERGED = "其他（少於 10 份的組合併）"
 
 
@@ -147,22 +148,16 @@ def tipping_fp(i: int, o: int, fn: float, target: float) -> float | None:
     return fp if 0 <= fp <= 1 else None
 
 
-def school_names(screen: dict[str, dict]) -> dict[str, list[str]]:
-    """學校類型 → 校名（已排序）；只供學校很少的類型列出校名。"""
-    out = defaultdict(set)
-    for r in screen.values():
-        if not r.get("error"):
-            out[r.get("schoolType") or "未填"].add(r.get("schoolName") or "未填")
-    return {k: sorted(v) for k, v in out.items()}
+def school_group(t: str) -> str:
+    return t if t in MAIN_SCHOOL_TYPES else OTHER_SCHOOL
 
 
-def group(rows: list[dict], key: str, merge: bool = True) -> list[tuple[str, list[dict]]]:
+def group(rows: list[dict], key: str) -> list[tuple[str, list[dict]]]:
     by = defaultdict(list)
     for r in rows:
         by[str(r[key])].append(r)
-    if not merge:
-        return sorted(by.items())
     big = sorted((k, v) for k, v in by.items() if len(v) >= MIN_CELL)
+    big.sort(key=lambda x: x[0] == OTHER_SCHOOL)  # 「其他」排最後
     rest = [r for v in by.values() if len(v) < MIN_CELL for r in v]
     return big + ([(MERGED, rest)] if rest else [])
 
@@ -171,7 +166,7 @@ def pct(x: float) -> str:
     return f"{x:.1%}"
 
 
-def report(rows, tally, sheets, as_of, schools: dict[str, list[str]] | None = None) -> str:
+def report(rows, tally, sheets, as_of) -> str:
     n = len(rows)
     I = sum(r["method_label"] == "inferential" for r in rows)
     L = ["# 方法分布（規則 0.1.1，全部已公開報告）", "",
@@ -195,13 +190,9 @@ def report(rows, tally, sheets, as_of, schools: dict[str, list[str]] | None = No
     for key, title in (("year", "年度"), ("discipline", "學門"), ("school_type", "學校類型"), ("template_version", "範本版本")):
         L += ["", f"## 依{title}", "", f"| {title} | 份數 | " + " | ".join(LABELS) + " | 校正後推論統計 | 95% 區間 | 抵銷誤判率 |",
               "|" + "---|" * (len(LABELS) + 5)]
-        by_school = key == "school_type" and schools is not None
-        if by_school:
-            L.insert(-2, f"份數少於 {MIN_CELL} 或學校少於 {FEW_SCHOOLS} 所的類型只列校名，不列份數與比例。\n")
-        for k, g in group(rows, key, merge=not by_school):
-            if by_school and (len(g) < MIN_CELL or len(schools.get(k, [])) < FEW_SCHOOLS):
-                L.append(f"| {k} | {', '.join(schools.get(k, []))} |" + " |" * (len(LABELS) + 3))
-                continue
+        if key == "school_type":
+            L.insert(-2, f"「{OTHER_SCHOOL}」是公私立大學與公私立技專校院以外的所有學校及機構。\n")
+        for k, g in group([{**r, "school_type": school_group(r["school_type"])} for r in rows], key):
             if len(g) < MIN_CELL:
                 L.append(f"| {k} | 少於 {MIN_CELL} |" + " |" * (len(LABELS) + 3))
                 continue
@@ -254,7 +245,7 @@ def main():
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
-    a.out.write_text(report(rows, tally, sheets, a.as_of, school_names(screen)), encoding="utf-8")
+    a.out.write_text(report(rows, tally, sheets, a.as_of), encoding="utf-8")
     print(dict(tally))
     for k, ids in odd.items():
         print(f"待追查（只在本機看）{k}：{ids[:20]}")

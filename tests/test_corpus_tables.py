@@ -76,18 +76,17 @@ def test_report_has_no_ids_or_names():
     assert "id0" not in md and "甲校" not in md and "| 107 |" in md and "通識(含體育) |" in md
 
 
-def test_small_school_types_list_names_only():
-    sc = {f"a{k}": screened(f"a{k}") for k in range(30)}
-    sc |= {f"a{k}": {**screened(f"a{k}"), "schoolName": f"校{k % 3}"} for k in range(12)}
-    sc |= {f"r{k}": screened(f"r{k}", schoolType="宗教", schoolName="乙學院") for k in range(4)}
-    sc |= {f"o{k}": screened(f"o{k}", schoolType="空大", schoolName="丙大學" if k < 3 else "丁大學") for k in range(14)}
-    md = ct.report(ct.analysis_rows(sc), Counter({"成功": 48}), {"盲評": {"inferential": (0.1, 18.0, 19), "other": (0.03, 30.0, 38)}},
-                   date(2026, 12, 28), ct.school_names(sc))
-    part = md.split("## 依學校類型")[1].split("## 依範本版本")[0]
-    assert "| 宗教 | 乙學院 |" + " |" * (len(ct.LABELS) + 3) in part
-    assert "| 空大 | 丁大學, 丙大學 |" + " |" * (len(ct.LABELS) + 3) in part
-    assert "| 公立大學 | 30 |" in part and ct.MERGED not in part
-    assert "甲校" not in md and "校0" not in md
+def test_other_school_types_are_pooled_without_names():
+    sc = {f"a{k}": screened(f"a{k}") for k in range(30)} | {f"p{k}": screened(f"p{k}", schoolType="私立技專校院") for k in range(12)}
+    sc |= {f"r{k}": screened(f"r{k}", "descriptive", schoolType="私立宗教研修學院", schoolName="乙學院") for k in range(4)}
+    sc |= {f"o{k}": screened(f"o{k}", schoolType="軍警校院", schoolName="丙大學") for k in range(12)}
+    rows = ct.analysis_rows(sc)
+    md = ct.report(rows, Counter({"成功": 58}), {"盲評": {"inferential": (0.1, 18.0, 19), "other": (0.03, 30.0, 38)}}, date(2026, 12, 28))
+    part = [l for l in md.split("## 依學校類型")[1].split("## 依範本版本")[0].splitlines() if l.startswith("| ")][1:]
+    assert [l.split(" | ")[0] for l in part] == ["| 公立大學", "| 私立技專校院", "| 其他"]
+    assert part[-1].startswith("| 其他 | 16 | 75.0% | 25.0% |")
+    assert not any(x in md for x in ("乙學院", "丙大學", "軍警", "宗教"))
+    assert {r["school_type"] for r in rows} >= {"軍警校院", "私立宗教研修學院"}  # 分析表保留原始類型
 
 
 def test_systematic_sample_is_reproducible_and_spread():
