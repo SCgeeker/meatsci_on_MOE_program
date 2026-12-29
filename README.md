@@ -72,4 +72,4 @@ uv run python scraper/tpr_site.py pdfs  --channel msedge --years 107     # 依�
   預設只把 inferential、unclear 的 PDF 存到 `data/pdfs/`（`--no-pdf` 則全不存）。
   改了關鍵詞表後用 `method_screen.py --reclassify` 重新分類，不必重新下載。
 
-（舊）**請先把 `data/probe/` 的結果（summary.json、requests.json、xhr/、page1.png）提交或傳上來**，用來確認實際網站的結構，必要時調整 selector 或改走 JSON API。
+（舊）`data/probe/` 的結果用來確認實際網站的結構；page1.html、page1.png、rows_sample.json 等含主持人姓名，**不可提交**。必要時調整 selector 或改走 JSON API。
