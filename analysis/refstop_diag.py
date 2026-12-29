@@ -11,7 +11,7 @@ method_screen 0.1.1 從方法段落起點往後找第一個參考文獻類標題
   refstop_at_risk      三者都成立（是「參考資料」、後面另有標題、中間有統計量字串）
 
 用法（對本機 PDF/TXT；可給單一檔案）：
-  uv run python analysis/refstop_diag.py data/pdfs_holdout --out data/holdout_refstop.csv
+  uv run python analysis/refstop_diag.py data/pdfs_v011 --out data/refstop.csv
 """
 import argparse
 import csv
