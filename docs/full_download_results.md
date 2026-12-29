@@ -6,7 +6,7 @@
 
 - 清單：`data/records.jsonl`（2026-12-17 抓取，11,872 筆）。2026-12-28 重新檢查網站，總數與第 1 頁內容、順序都未變，未重抓清單。
 - 公開日已過者 10,005 份，全部處理；公開日未到的 1,866 份之後以同一指令補抓。
-- 指令：`tpr_site.py abstracts --keep inferential,descriptive,qualitative,unclear`（保存全部類別 PDF），commit `93f8cba`。
+- 指令：`tpr_site.py abstracts --keep inferential,descriptive,qualitative,unclear`（保存全部類別 PDF），commit `a2bdea7`。
 - 每份記錄 `sha256` 與 `fetched_at`；存下的 10,000 份 PDF 雜湊全部與紀錄相符，共 22 GB。
 - 途中曾因系統記憶體不足被中止一次，改為每批 `--limit 1000` 續傳。
 

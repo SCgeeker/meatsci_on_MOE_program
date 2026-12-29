@@ -77,7 +77,7 @@ tpr_site.py crawl ─▶ records.jsonl ─▶ tpr_site.py abstracts ─▶ 篩�
 
 ## 規則凍結與保留樣本
 
-- 擷取與分類規則 0.1.1 凍結於 commit `da8eab7`（`method_screen.py`、編碼本）。保留樣本判讀並分析完成前不要修改；看過結果後若再改規則，須另抽新樣本。
+- 擷取與分類規則 0.1.1 凍結於 commit `8e5bddf`（`method_screen.py`、編碼本）。保留樣本判讀並分析完成前不要修改；看過結果後若再改規則，須另抽新樣本。
 - 保留樣本 60 份（非 inferential 40、inferential 20）由 PI 本人依原始 PDF 盲評，判準見 `docs/holdout_coding.md`。**判讀完成前，不要打開 `data/holdout_key.csv`，也不要向 PI 透露個別報告的程式標籤或分層。**
 - 推算整體比率必須用 `holdout_key.csv` 的 `weight` 加權。
 - 修規則時用過的 107–113 年度 56 份與 114 年度試跑報告，不能用來報告準確率。
@@ -89,5 +89,5 @@ tpr_site.py crawl ─▶ records.jsonl ─▶ tpr_site.py abstracts ─▶ 篩�
 - 編碼本 v0.2 與分析計畫定稿並在 OSF 登錄後，才開始正式編碼。
 - 結果只以整體或分組層次呈現，不點名個別計畫或主持人。
 - 爬蟲保留預設的請求間隔。
-- 原始 PDF 不進 git（`.gitignore` 排除 `data/pdfs/`、`data/pdfs_*/`、`*.pdf`），保留樣本的 `data/holdout_*` 也已排除。報告 PDF 只存在 office，不同步到 laptop，GitHub 也不備份（2026-12-29 PI 決定）。`samples/holdout60/` 的 60 份 PDF 曾於 2026-12-17 作為例外推上 GitHub，已於 2026-12-29 移出版本控制（舊 commit 仍有），只留 `manifest.csv` 與說明；程式標籤與 PI 的個別判讀不可推上去。同日 laptop 同步永久刪除了 office 的這 60 份，PI 決定不復原；其他測試用 PDF 資料夾（`data/pdfs`、`pdfs_format_pilot`、`pdfs_holdout`、`pdfs_holdout_blind`、`text_format_pilot`）也已刪除，每個檔案的 sha256 與在 `pdfs_v011` 對應的檔名記在 `data/removed_test_folders_20261229.csv`，370 份 PDF 都在 `pdfs_v011` 有相同的一份。`holdout_review.py` 與 `holdout_sample.py draw` 需要的盲評 PDF 資料夾已不存在。含主持人姓名或報告全文的 `records.jsonl`、`screen.jsonl`、`abstracts.jsonl`、`method_screen*.csv`、`text_samples/` 與網頁擷取檔，已於 2026-12-29 依 PI 要求移出版本控制並加入 `.gitignore`，只留本機（見 `docs/personal_data_removal.md`）；不可用 `git add -f` 加回。新增或更新 `data/` 檔案前，先向使用者確認是否要提交。commit 時要逐檔指定，不要用 `git add -A` 或 `git add data`。
-- 完整清單 `data/records.jsonl`（11,872 筆）只在本機。舊 commit 仍追蹤同名的 30 筆試抓版：從舊版更新，或切換到尚未移除的分支前，先依 `docs/personal_data_removal.md` 備份，否則完整版可能被覆蓋或刪除。
+- 原始 PDF 不進 git（`.gitignore` 排除 `data/pdfs/`、`data/pdfs_*/`、`*.pdf`），保留樣本的 `data/holdout_*` 也已排除。報告 PDF 只存在 office，不同步到 laptop，GitHub 也不備份（2026-12-29 PI 決定）。`samples/holdout60/` 的 60 份 PDF 曾於 2026-12-17 作為例外推上 GitHub，已於 2026-12-29 移出版本控制並從歷史清除，只留 `manifest.csv` 與說明；程式標籤與 PI 的個別判讀不可推上去。同日 laptop 同步永久刪除了 office 的這 60 份，PI 決定不復原；其他測試用 PDF 資料夾（`data/pdfs`、`pdfs_format_pilot`、`pdfs_holdout`、`pdfs_holdout_blind`、`text_format_pilot`）也已刪除，每個檔案的 sha256 與在 `pdfs_v011` 對應的檔名記在 `data/removed_test_folders_20261229.csv`，370 份 PDF 都在 `pdfs_v011` 有相同的一份。`holdout_review.py` 與 `holdout_sample.py draw` 需要的盲評 PDF 資料夾已不存在。含主持人姓名或報告全文的 `records.jsonl`、`screen.jsonl`、`abstracts.jsonl`、`method_screen*.csv`、`text_samples/` 與網頁擷取檔，已於 2026-12-29 依 PI 要求移出版本控制並加入 `.gitignore`，只留本機（見 `docs/personal_data_removal.md`）；不可用 `git add -f` 加回。新增或更新 `data/` 檔案前，先向使用者確認是否要提交。commit 時要逐檔指定，不要用 `git add -A` 或 `git add data`。
+- 完整清單 `data/records.jsonl`（11,872 筆）只在本機。2026-12-29 git 歷史已改寫，舊副本不可直接 pull、merge 或 push，否則會把含姓名的舊歷史帶回 repo，也可能刪掉本機完整版；先依 `docs/personal_data_removal.md` 對齊。
