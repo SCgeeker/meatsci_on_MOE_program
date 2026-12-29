@@ -42,7 +42,7 @@
 
 ## 與 v0.2 草案欄位的對照
 
-對照對象是 PR #1 分支 `claude/project-thread-iqp3yl` 上 `codebook/manual_coding_v0.2_draft.yaml`（commit `636e7e3`）。「部分」表示有相關欄位，但未涵蓋標準要求的全部內容，缺的部分寫在欄位後。
+對照對象是 PR #1 分支 `claude/project-thread-iqp3yl` 上 `codebook/manual_coding_v0.2_draft.yaml`（commit `769d41f`）。「部分」表示有相關欄位，但未涵蓋標準要求的全部內容，缺的部分寫在欄位後。
 
 | # | 類別 | 標準項目 | 主要出處 | v0.2 對應欄位 | 狀態 |
 | --- | --- | --- | --- | --- | --- |
