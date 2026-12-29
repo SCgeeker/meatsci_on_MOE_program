@@ -9,3 +9,6 @@ data/format_pilot_*
 data/text_format_pilot/
 data/screen_v*.jsonl
 data/audit_list.csv
+data/analysis_v*.csv
+data/pilot_*
+data/audit_*
