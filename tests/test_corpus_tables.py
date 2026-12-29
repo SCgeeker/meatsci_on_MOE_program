@@ -76,6 +76,20 @@ def test_report_has_no_ids_or_names():
     assert "id0" not in md and "甲校" not in md and "| 107 |" in md and "通識(含體育) |" in md
 
 
+def test_small_school_types_list_names_only():
+    sc = {f"a{k}": screened(f"a{k}") for k in range(30)}
+    sc |= {f"a{k}": {**screened(f"a{k}"), "schoolName": f"校{k % 3}"} for k in range(12)}
+    sc |= {f"r{k}": screened(f"r{k}", schoolType="宗教", schoolName="乙學院") for k in range(4)}
+    sc |= {f"o{k}": screened(f"o{k}", schoolType="空大", schoolName="丙大學" if k < 3 else "丁大學") for k in range(14)}
+    md = ct.report(ct.analysis_rows(sc), Counter({"成功": 48}), {"盲評": {"inferential": (0.1, 18.0, 19), "other": (0.03, 30.0, 38)}},
+                   date(2026, 12, 28), ct.school_names(sc))
+    part = md.split("## 依學校類型")[1].split("## 依範本版本")[0]
+    assert "| 宗教 | 乙學院 |" + " |" * (len(ct.LABELS) + 3) in part
+    assert "| 空大 | 丁大學, 丙大學 |" + " |" * (len(ct.LABELS) + 3) in part
+    assert "| 公立大學 | 30 |" in part and ct.MERGED not in part
+    assert "甲校" not in md and "校0" not in md
+
+
 def test_systematic_sample_is_reproducible_and_spread():
     rows = ct.analysis_rows(corpus())
     s = ps.systematic(rows, 60, 5)
