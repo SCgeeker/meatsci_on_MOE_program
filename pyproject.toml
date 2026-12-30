@@ -17,3 +17,7 @@ package = false
 dev = [
     "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+# 只收集 tests/；analysis/ 等處的 *_test.py 是手動執行的腳本，不是測試
+testpaths = ["tests"]
