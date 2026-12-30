@@ -12,6 +12,8 @@ data/audit_list.csv
 data/analysis_v*.csv
 data/pilot_*
 data/audit_*
+# 去識別副本、對照表與檢查頁面（含姓名與報告全文）
+data/deid_*
 # 含主持人姓名或報告全文的清單、試跑紀錄與網頁擷取，只留本機（見 docs/personal_data_removal.md）
 data/records*.jsonl
 data/screen*.jsonl

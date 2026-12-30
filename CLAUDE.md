@@ -38,6 +38,10 @@ uv run python analysis/prescreen_reports.py data/pdfs --out data/prescreen.csv
 uv run python linkage/pub_lookup.py selfreport data/pdfs --out data/selfreported_pubs.csv
 uv run python linkage/pub_lookup.py openalex data/projects.csv --out data/openalex_candidates.csv
 
+# 去識別文字檔（送給 AI 編碼模型前；只在 office 執行，不連網）。人工檢查通過的才會進 release/，只能送出該資料夾
+uv run python analysis/deidentify.py run --pdf-dir data/pdfs_pilot_blind --key data/pilot_key.csv --out-dir data/deid_pilot
+uv run python analysis/deidentify.py release --out-dir data/deid_pilot
+
 # 測試（不連網，也不讀 data/）
 uv run pytest
 uv run pytest tests/test_method_screen.py::test_submit_date      # 單一測試
