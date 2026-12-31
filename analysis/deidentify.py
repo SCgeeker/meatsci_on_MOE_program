@@ -4,15 +4,17 @@
 
   # 1. 產生去識別文字、檢查頁面與檢查表（試編 60 份的盲評 PDF）
   uv run python analysis/deidentify.py run --pdf-dir data/pdfs_pilot_blind --key data/pilot_key.csv --out-dir data/deid_pilot
-  # 2. 人工逐份看 local/review/index.html，在 local/review.csv 填 decision（通過／不通過）與 checked_by
+  # 2. 人工逐份看 local/review/index.html，在 local/review.csv 填
+  #    pi_leak_1_0（1＝有外洩、0＝沒有）、decision（通過／不通過）與 checked_by
   #    要補遮、還原或刪頁時，寫進 local/overrides.csv 後重跑第 1 步；內容有變的報告須重新檢查
-  # 3. 只有「通過」且內容未變的檔案會放進 release/，之後只能送出 release/ 內的檔案
+  # 3. 只有「通過」、pi_leak_1_0 為 0 且內容未變的檔案會放進 release/，之後只能送出 release/ 內的檔案
   uv run python analysis/deidentify.py release --out-dir data/deid_pilot
 
 輸出（out-dir 必須是 data/deid_* 或 repo 之外，不進 git）：
   local/text/<代碼>.txt   去識別文字；行首標示 PDF 頁碼
   local/review/           人工檢查頁面，含被遮蔽的原文，不可外傳
   local/review.csv        檢查表
+  diag.csv                每份的結構數字與提示，不含姓名與原文，可用來回報問題
   local/map.csv           代碼與報告 id 的對照，不可外傳
   local/overrides.csv     人工修正：code, action, value
       mask 補遮的字串；keep 不要遮的字串；drop_page 頁碼；drop_lines 頁碼:起行-迄行（檢查頁面上的行號）；
@@ -21,8 +23,9 @@
 
 處理範圍（PI 2026-12-30 決定）：刪除封面與參考文獻；遮蔽主持人與協同主持人姓名、學校、系所、計畫編號、聯絡資料、學生個資。
 做不到的事：
+  - 提示只是輔助。沒有提示的報告仍可能有外洩，所以每一份都要人工看過。
   - 題目、課程名稱與獨特用語仍可能讓人找回原報告，所以不是匿名資料。
-  - 找不到清單以外、也沒有稱謂的人名，以及封面未列的英文姓名；只寫姓氏的自引（例如 Chen, 2018）只會標成藍底。這些要靠人工檢查。
+  - 找不到清單以外、也沒有稱謂的人名，以及封面未列的英文名字；內文單獨出現的英文姓氏只會標成藍底。這些要靠人工檢查。
   - 只產生文字。頁面影像與圖片中的文字不處理，也不輸出。
 """
 from __future__ import annotations
@@ -39,25 +42,40 @@ import sys
 import unicodedata
 from collections import Counter
 from datetime import date
+from itertools import combinations
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from method_screen import CODE_RE, END_HEAD, NUM, REF_HEAD, STAT_RE, _find_heading, _is_heading  # noqa: E402
+from method_screen import CODE_RE, END_HEAD, NUM, STAT_RE  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-VERSION = "0.1"
+VERSION = "0.2"
 CJK = "一-鿿"
 PB = "\f"  # 頁界
 
 COVER_FIELDS = re.compile(r"(?:計畫|計劃)主持人|(?:協同|共同)主持人|執行機構|(?:核定|計畫)編號|Project\s*Number|公開日期|繳交報告日期|執行期間|學門專案分類")
 BODY_HEAD = re.compile(r"(?m)^[ \t]*(?:" + NUM + r")?(?:中\s*文\s*)?(?:摘\s*要|研究動機|前言|緒論|目\s*[錄次]|AI\s*使用聲明|本文)")
 APPENDIX = re.compile(r"(?m)^[ \t]*(?:" + NUM + r")?(?:附\s*[件錄]|Appendi(?:x|ces))")
-YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}[a-z]?(?!\d)|民國?\s*\d{2,3}|[（(]\d{2,3}[)）]")
+YEAR = r"(?:19|20)\d{2}[a-z]?"
+# 參考文獻標題須獨占一行；寫法比 method_screen 的 REF_HEAD 寬（該檔已凍結），因為這裡另外檢查標題後面是不是書目
+REFS_LINE = re.compile(r"(?mi)^[ \t【\[〔《<]*(?:" + NUM + r"|[一二三四五六七八九十壹貳參肆伍陸柒捌玖拾]+[ \t]+|[IVX]+[.、 ]\s*)?"
+                       r"(?:參[ \t]*考[ \t]*(?:文[ \t]*獻|資[ \t]*料|書[ \t]*目|書[ \t]*籍|著[ \t]*作)|引[ \t]*用[ \t]*(?:文[ \t]*獻|書[ \t]*目)|參引文獻|References?|Bibliography)"
+                       r"(?:[ \t]*[與及和、/][^\n]{1,8})?(?:[ \t]*[(（][^)）\n]{0,30}[)）])?(?:[ \t]*References?)?[ \t】\]〕》>:：]*(?:[.…·\- \t]*\d{1,3})?[ \t]*$")
+ENTRY = re.compile("|".join((  # 一行書目的特徵；內文的（作者，2015）不符合
+    r"[（(]\s*(?:民國?\s*)?(?:" + YEAR + r"|\d{2,3})(?:\s*[,，年][^)）\n]{0,15})?\s*[)）]\s*[.。．:：]",
+    r"^\s*\[?\d{1,3}[\].、][^\n]*(?<!\d)" + YEAR + r"(?!\d)",
+    r"^\s*[^\s,，、]{2,30}[,，、]\s*" + YEAR + r"\s*[,，.。]",
+    r"doi\.org|doi\s*:|Retrieved|取自|(?<!\d)\d{1,3}\s*[(（]\d{1,3}[)）]\s*[,，:：]\s*\d+|\bpp?\.\s*\d+")), re.I)
+MAX_REF_SHARE = 0.45  # 參考文獻占內文的比例超過此值就不刪
 
 SURNAMES = ("陳林黃張李王吳劉蔡楊許鄭謝郭洪曾邱廖賴徐周葉蘇莊呂江何蕭羅高潘簡朱鍾彭游詹胡施沈余盧梁趙顏柯翁魏孫戴"
             "范方宋鄧杜傅侯曹薛丁卓馬董唐藍馮姚石蔣歐阮温溫紀連湯康田姜白涂尤巫韓龔嚴袁鐘黎金童陸夏柳凃邵錢伍倪")
 TITLES = "老師|教師|教授|副教授|助理教授|講師|博士|醫師|同學|學生|女士|先生|小姐|主任|院長|校長|助教|助理"
+PERSON_TITLES = "老師|教授|副教授|助理教授|講師|博士|主任|院長|所長"
+LABELS = ("研究者|研究人員|研究主持人|計畫主持人|計劃主持人|協同主持人|共同主持人|主持人|授課教師|授課老師|任課教師|任課老師|指導教師|指導老師|指導教授|"
+          "聯絡人|聯絡教師|撰寫人|報告人|作者|姓名")
+CLOSING = "敬上|敬啟|謹啟|謹上|敬邀|啟"
 NOT_NAME = set("的多年級系位班組課教學生各全不與和及或在是有等於對中高低上下程度性化法式者員師校院專業")
 PII = [  # 依序比對；標籤 → 規則
     ("電子郵件", re.compile(r"[A-Za-z0-9._%+-]+\s?@\s?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")),
@@ -75,6 +93,8 @@ PII = [  # 依序比對；標籤 → 規則
     ("學校", re.compile(r"(?:國立|私立|市立|縣立)(?!科技大學)(?:(?![或及與和、]|大學)[" + CJK + r"]){2,10}?(?:大學|學院|專科學校|高中|高職|高級中學|國中|國民中學|國小|國民小學)")),
     ("學校", re.compile(r"(?:National\s+)?(?:[A-Z][A-Za-z\-]+\s+){1,5}University(?:\s+of(?:\s+[A-Z][A-Za-z\-]+){1,5})?|University\s+of(?:\s+[A-Z][A-Za-z\-]+){1,4}")),
     ("人名", re.compile(rf"[{SURNAMES}][{CJK}]{{2}}(?=\s?(?:{TITLES}))")),
+    ("人名", re.compile(rf"(?:{LABELS})\s*[:：]\s*(?P<v>[{SURNAMES}][{CJK}]{{1,2}})(?=[^{CJK}]|$|{TITLES}|{CLOSING})")),
+    ("人名", re.compile(rf"(?<![{CJK}])(?P<v>[{SURNAMES}][{CJK}]{{1,2}})(?=\s*(?:{CLOSING}))")),
     ("人名", re.compile(rf"[{SURNAMES}](?:[○〇◯＊*]{{1,2}}[{CJK}]?|[OＯ]{{2}}|[OＯ][{CJK}])")),
 ]
 SUSPECTS = [  # 只標示給人工看，不自動遮蔽
@@ -84,6 +104,22 @@ SUSPECTS = [  # 只標示給人工看，不自動遮蔽
     ("可能是學號或電話", re.compile(r"(?<![\d.])\d{7,10}(?![\d.])")),
     ("致謝", re.compile(r"致謝|誌謝|感謝")),
 ]
+# 同一個字的常見異體；清單與報告寫法不同時仍要比對得到
+VARIANTS = {c: g for g in ("台臺", "虛虚", "黃黄", "溫温", "涂凃", "峰峯", "群羣", "啟啓", "真眞", "恆恒", "衛衞", "吳吴呉", "陳陈", "張张", "劉刘", "楊杨", "趙赵",
+                           "鄭郑", "許许", "謝谢", "鄧邓", "蔣蒋", "蕭萧肖", "羅罗", "葉叶", "蘇苏", "盧卢", "賴赖", "鍾鐘钟", "馬马", "馮冯", "孫孙", "顏颜", "龔龚", "嚴严",
+                           "榮荣栄", "華华", "國国", "偉伟", "麗丽", "瑩莹", "靜静", "潔洁", "貞贞", "雲云", "鳳凤", "龍龙", "寶宝", "慶庆", "義义", "維维", "綺绮", "玲玲",
+                           "惠恵", "德徳", "清淸", "青靑", "曉晓", "彥彦", "寧宁寗", "昇升", "姍姗", "珊珊", "強强", "勳勛勋", "穎頴颖", "鑫鑫", "裡裏", "琇琇", "淨净", "晴晴",
+                           "敎教", "說説", "銳鋭", "悅悦", "稅税", "脫脱", "郞郎", "祿禄", "錄録", "綠緑", "內内", "戶户", "兪俞", "呂吕", "黑黒", "梁樑", "卻却", "於于", "潘潘")
+            for c in g}
+# 常見姓氏的英文拼法（威妥瑪、漢語拼音與慣用），用來找自引
+ROMAN = {k: v.split() for k, v in (x.split(":") for x in (
+    "陳:Chen Chern Tan|林:Lin Lim|黃:Huang Hwang|張:Chang Zhang Jang|李:Li Lee|王:Wang Wong|吳:Wu Woo|劉:Liu Liou Lyu|蔡:Tsai Tsay Cai|楊:Yang Young|許:Hsu Xu Sheu Shu|"
+    "鄭:Cheng Zheng Jeng|謝:Hsieh Xie Shieh|郭:Kuo Guo|洪:Hung Hong Horng|曾:Tseng Zeng Tzeng|邱:Chiu Qiu Chiou|廖:Liao|賴:Lai|徐:Hsu Xu Shyu|周:Chou Zhou Jou|葉:Yeh Ye|蘇:Su Suh|"
+    "莊:Chuang Zhuang Juang|呂:Lu Lyu Leu Lü|江:Chiang Jiang|何:Ho He|蕭:Hsiao Xiao Shiau Siao|羅:Lo Luo|高:Kao Gao|潘:Pan|簡:Chien Jian Chian|朱:Chu Zhu Ju|鍾:Chung Zhong Jong|鐘:Chung Zhong|"
+    "彭:Peng|游:Yu You Yo|詹:Chan Zhan Jan|胡:Hu|施:Shih Shi Shy|沈:Shen|余:Yu|盧:Lu Lo|梁:Liang|趙:Chao Zhao Jaw|顏:Yen Yan|柯:Ko Ke Kuo|翁:Weng Wong|魏:Wei|孫:Sun|戴:Tai Dai|范:Fan|"
+    "方:Fang|宋:Sung Song|鄧:Teng Deng|杜:Tu Du|傅:Fu|侯:Hou|曹:Tsao Cao|薛:Hsueh Xue|丁:Ting Ding|卓:Cho Zhuo Jwo|馬:Ma|董:Tung Dong|唐:Tang|藍:Lan|馮:Feng|姚:Yao|石:Shih Shi|蔣:Chiang Jiang|"
+    "溫:Wen|紀:Chi Ji|連:Lien Lian|湯:Tang|康:Kang|田:Tien Tian|姜:Chiang Jiang|白:Pai Bai|涂:Tu|尤:Yu You Yo|巫:Wu|韓:Han|龔:Kung Gong|嚴:Yen Yan|袁:Yuan|黎:Li|金:Chin Jin King|童:Tung Tong|"
+    "陸:Lu|夏:Hsia Xia|柳:Liu|邵:Shao|錢:Chien Qian|伍:Wu|倪:Ni|歐陽:Ouyang|歐:Ou|阮:Juan Ruan|古:Ku Gu|甄:Chen Zhen").split("|"))}
 # 本校簡稱：只在報告屬於該校時自動遮蔽
 ABBR = {"臺灣大學": ["臺大"], "清華大學": ["清大"], "陽明交通大學": ["陽明交大", "交大", "陽交大"], "交通大學": ["交大"], "成功大學": ["成大"],
         "政治大學": ["政大"], "臺灣師範大學": ["臺師大", "師大"], "彰化師範大學": ["彰師大"], "高雄師範大學": ["高師大"],
@@ -126,8 +162,27 @@ def read_pdf(p: Path) -> list[dict]:
 
 # --------------------------------------------------------------------------- 遮蔽清單
 def loose(term: str) -> str:
-    """字間允許空白與換行；台／臺互通。"""
-    return r"\s*".join("[台臺]" if c in "台臺" else re.escape(c) for c in re.sub(r"\s+", "", term))
+    """字間允許空白與換行；異體字互通。"""
+    return r"\s*".join(f"[{VARIANTS[c]}]" if c in VARIANTS else re.escape(c) for c in re.sub(r"\s+", "", term))
+
+
+def name_forms(raw: str) -> list[tuple[str, str]]:
+    """清單或封面的姓名欄 → [(類別, 姓名)]。去掉職稱與括號；「甄 虛構」合成一個，超過四字才視為多人。"""
+    out, raw = [], match_form(raw or "")
+    out += [("英文姓名", m.strip(" ,.-")) for m in re.findall(r"[A-Za-z][A-Za-z\-]+(?:[ ,.]+[A-Za-z][A-Za-z\-]*)*", raw)
+            if len(re.findall(r"[A-Za-z]+", m)) > 1]
+    zh = re.sub(rf"(?:{TITLES}|{PERSON_TITLES}|所長|組長|專案|兼任|專任|特聘)+", " ", raw)
+    zh = re.sub(rf"[^{CJK}\s、,;/]", " ", zh)
+    for part in re.split(r"[、,;/]", zh):
+        pieces = part.split()
+        for n in ([x for x in ["".join(pieces)] if x] if len("".join(pieces)) <= 4 else pieces):
+            if 2 <= len(n) <= 6:
+                out.append(("人名", n))
+    return out
+
+
+def surname(name: str) -> str:
+    return name[:2] if name[:2] in ROMAN else name[:1]
 
 
 def latin_surname(term: str) -> str:
@@ -161,6 +216,12 @@ def school_pattern(name: str) -> str:
     return loose(name) + (r"(?!\s*生(?![物命技醫態產化科]))" if name.endswith("大學") else "")
 
 
+def dept_pattern(name: str) -> str:
+    # 「資訊系統」「教育所需」不是系所
+    tail = {"系": r"(?!\s*[統列數])", "所": r"(?!\s*[需有以謂提得能在用示述列呈屬學])"}.get(name[-1], "")
+    return loose(name) + tail
+
+
 def dept_variants(name: str) -> set[str]:
     out = set()
     for part in re.split(r"[/／、,，;；]", re.sub(r"\s+|[（(].*?[)）]", "", name or "")):
@@ -169,21 +230,25 @@ def dept_variants(name: str) -> set[str]:
             continue
         out.add(part)
         if core != part:
-            out |= {core + s for s in ("學系", "系", "研究所", "學位學程")}
+            out |= {core + s for s in ("學系", "系", "研究所", "所", "學位學程")}
+            if part.endswith(("系", "所")) and len(core) <= 8:  # 簡稱，例如企業管理 → 企管系
+                out |= {core[0] + "".join(c) + s for k in (1, 2) for c in combinations(core[1:], k) for s in ("系", "所")}
     return {x for x in out if len(x) >= 3}
 
 
 def cover_terms(cover: str) -> list[tuple[str, str]]:
-    """封面的主持人、協同主持人與執行機構欄。"""
-    out = []
-    m = re.compile(r"(?:計畫|計劃|協同|共同)主持人\s*(?:[（(][^)）\n]*[)）])?\s*[:：]?[ \t]*([^\n]*)")
-    for v in m.findall(cover):
-        v = re.split(r"執行機構|執行期間|(?:協同|共同)主持人", v)[0]
-        for n in re.findall(rf"(?<![{CJK}])[{CJK}](?:[ \t]?[{CJK}]){{1,3}}(?![{CJK}])", v):
-            n = re.sub(r"\s", "", n)
-            if not re.search(r"大學|學院|系|所|無|姓名|職稱|教授|講師|老師|博士", n):
-                out.append(("人名", n))
-        out += [("英文姓名", n.strip()) for n in re.findall(r"[A-Z][A-Za-z\-]+(?:[ ,.]+[A-Z][A-Za-z\-]*)+", v)]
+    """封面的主持人、協同主持人與執行機構欄。值可能在標籤的下一行。"""
+    out, lines = [], cover.split("\n")
+    label = re.compile(r"(?:計畫|計劃|協同|共同)?主持人(?:姓名)?\s*(?:[（(][^)）]*[)）])?\s*[:：]?(.*)")
+    for i, line in enumerate(lines):
+        for m in label.finditer(line):
+            v = m.group(1)
+            if not v.strip(" \t:：_"):
+                v = next((x for x in lines[i + 1: i + 3] if x.strip()), "")
+                if COVER_FIELDS.search(v) or re.search(r"[:：]", v):
+                    continue
+            v = re.split(r"執行機構|執行期間|服務單位|(?:協同|共同)主持人", v)[0]
+            out += [(k, n) for k, n in name_forms(v) if not re.search(r"大學|學院|學校|[系所無]|姓名|職稱|單位|年度|編號|計畫", n)]
     for v in re.findall(r"執行機構[^:：\n]*[:：]\s*([^\n]*(?:\n[^\n:：]{0,30}(?=\n|$))?)", cover):
         for part in re.split(r"[/／\s]+", v):
             s = re.match(rf"([{CJK}]+?(?:大學|學院|專科學校))(.*)", part)
@@ -197,17 +262,25 @@ def cover_terms(cover: str) -> list[tuple[str, str]]:
 
 def build_terms(rec: dict, cover: str, body: str, schools: set[str]) -> list[tuple[str, str, re.Pattern]]:
     """(類別, 字串, 規則)。長的先比對，避免只遮到一部分。"""
-    names = [n for n in re.split(r"[、,，;；/\s]+", rec.get("teacherName") or "") if len(n) >= 2]
-    raw = [("人名", n) if re.match(f"[{CJK}]", n) else ("英文姓名", n) for n in names]
-    if rec.get("teacherName") and not re.match(f"[{CJK}]", rec["teacherName"]):
-        raw.append(("英文姓名", rec["teacherName"]))
+    raw = name_forms(rec.get("teacherName") or "")
     own = school_variants(rec.get("schoolName") or "")
     raw += [("系所", d) for d in dept_variants(rec.get("deptName") or "")]
     found = cover_terms(cover)
     raw += found
     own |= {v for k, v in found if k == "學校"}
     raw += [("學校", s) for s in own | schools]
-    pats = {(k, t): (latin(t) if k == "英文姓名" else school_pattern(t) if k == "學校" else loose(t)) for k, t in raw}
+    make = {"英文姓名": latin, "學校": school_pattern, "系所": dept_pattern}
+    pats = {(k, t): make.get(k, loose)(t) for k, t in raw}
+    for sur in sorted({surname(t) for k, t in raw if k == "人名"}):
+        s = loose(sur)
+        pats[("姓氏", sur + "＋職稱")] = rf"(?<![提最較很地雙對官])(?<![A-Za-z]){s}(?=\s?(?:{PERSON_TITLES}))"
+        pats[("姓氏", sur + "＋年份")] = rf"(?<![{CJK}]){s}(?=\s*(?:等人?)?\s*[（(,，]\s*(?:19|20)\d{{2}})"
+        if en := ROMAN.get(sur):
+            alt = "|".join(f"{e}|{e.upper()}" for e in en)
+            # 「Chen, H.-K.」「Chen (2018)」「Chen et al., 2018」「H. K. Chen」；同姓的他人也會遮到，不影響編碼
+            pats[("姓氏", sur + "＋自引")] = (rf"(?<![A-Za-z])(?:{alt})(?:,\s*[A-Z]\s?\.(?:[\s\-]*[A-Z]\s?\.)*(?![A-Za-z])|"
+                                         rf"(?=\s*(?:et\s+al\.?|(?:&|and)\s+[A-Z][A-Za-z\-]+)?\s*[,，]?\s*[（(]?\s*{YEAR}(?!\d)))|"
+                                         rf"(?<![A-Za-z])[A-Z]\.(?:[\s\-]*[A-Z]\.)?\s*(?:{alt})(?![A-Za-z])")
     for full, abbrs in ABBR.items():
         if full in own:
             for a in abbrs:
@@ -218,7 +291,7 @@ def build_terms(rec: dict, cover: str, body: str, schools: set[str]) -> list[tup
         for m in re.finditer(school_pattern(s) + rf"\s*[（(]\s*(?:以下)?(?:簡稱|稱)\s*[:：為]?\s*[「『\"“]?([{CJK}A-Za-z]{{2,8}})", body):
             if m.group(1) not in ("本校", "該校", "學校"):
                 pats[("學校", m.group(1))] = loose(m.group(1))
-    return [(k, t, re.compile(p)) for (k, t), p in sorted(pats.items(), key=lambda x: (-len(x[0][1]), x[0]))]
+    return [(k, t, re.compile(p)) for (k, t), p in sorted(pats.items(), key=lambda x: (x[0][0] == "姓氏", -len(x[0][1]), x[0]))]
 
 
 # --------------------------------------------------------------------------- 刪除範圍
@@ -246,7 +319,9 @@ def cover_lines(t: Text) -> tuple[set, list[str], str]:
         if not rows:
             break
         page = t.form[rows[0][1]: rows[-1][2]]
-        hits = list(COVER_FIELDS.finditer(page))
+        # 封面欄位只看頁首 1500 字；第 2、3 頁須在行首且帶冒號，以免內文提到「執行期間」就被當成封面
+        hits = [m for m in COVER_FIELDS.finditer(page, 0, 1500) if p == 1 or
+                not page[page.rfind("\n", 0, m.start()) + 1: m.start()].strip() and re.match(r"[^\n]{0,60}[:：]", page[m.end():])]
         if len({h.group() for h in hits}) < 2:
             if p == 1:
                 continue
@@ -268,27 +343,69 @@ def cover_lines(t: Text) -> tuple[set, list[str], str]:
     return drop, flags, "\n".join(texts)
 
 
-def reference_lines(t: Text, after: int) -> tuple[set, list[str]]:
-    """參考文獻標題到附件、下一個大標或文末。
-       不像書目（年份太少）或含統計結果的段落不刪，改請人工處理，以免刪掉研究成果。"""
-    drop, flags, pos, found = set(), [], after, False
-    while m := _find_heading(REF_HEAD, t.form, pos, skip_toc=True):
-        ends = [x.start() for x in (APPENDIX.search(t.form, m.end()), _find_heading(REF_HEAD, t.form, m.end(), skip_toc=True),
-                                    next((x for x in END_HEAD.finditer(t.form, m.end()) if x.group("num") and _is_heading(t.form, x)), None)) if x]
-        end = min(ends, default=len(t.form))
-        seg = t.form[m.end(): end]
-        years = len(YEAR.findall(seg))
-        if STAT_RE.search(seg):
-            flags.append("參考文獻段落含統計結果，未刪除")
-        elif years >= 1 and len(seg) / years < 400:
-            drop |= t.between(m.start(), end)
-            found = True
+def reference_lines(t: Text, after: int) -> tuple[set, list[str], dict]:
+    """參考文獻。從標題開始，逐行往下刪到書目特徵中斷、附件或下一個大標為止。
+       標題後八行內沒有書目就不算（例如目錄最後一行的「參考文獻」），以免刪掉整份內文。
+       沒有可用標題時，改找後半部連續的書目。含統計結果或刪除比例過高時不刪，加上提示。"""
+    rows = [(p, k, s, e, t.form[s:e]) for p, k, s, e in t.lines if s >= after and t.form[s:e].strip()]
+    total = sum(len(r[4]) for r in rows) or 1
+    entry = [bool(ENTRY.search(r[4])) for r in rows]
+    stop = [bool(APPENDIX.match(r[4]) or (m := END_HEAD.match(r[4])) and m.group("num")) and not entry[i] for i, r in enumerate(rows)]
+    drop, flags, used, info = set(), [], 0, {"rule": "none", "start": "", "end": ""}
+
+    def extent(i: int) -> int:
+        """從第 i 行往下，回傳書目結束的下一行。"""
+        last, j = i, i + 1
+        while j < len(rows) and not stop[j] and not REFS_LINE.match(rows[j][4]):
+            if entry[j]:
+                last = j
+            elif j - last > 5:  # 一筆書目折成數行；超過五行沒有特徵就視為結束
+                break
+            j += 1
         else:
-            flags.append("參考文獻標題後不像書目，未刪除")
-        pos = m.end()
-    if not found:
+            return j
+        end = last + 1
+        while end < min(last + 3, len(rows)) and not re.search(r"[.。]\s*$", rows[end - 1][4]):
+            end += 1
+        return end
+
+    def take(i: int, j: int, rule: str) -> bool:
+        nonlocal used
+        if STAT_RE.search("\n".join(r[4] for r in rows[i:j])):
+            flags.append("參考文獻段落含統計結果，未刪除")
+            return False
+        n = sum(len(r[4]) for r in rows[i:j])
+        if (used + n) / total > MAX_REF_SHARE:
+            flags.append("刪除比例過高，參考文獻未刪除")
+            return False
+        used += n
+        drop.update((r[0], r[1]) for r in rows[i:j])
+        info.update(rule=rule, start=info["start"] or round(100 * i / len(rows)), end=round(100 * j / len(rows)))
+        return True
+    late = False
+    for i, r in enumerate(rows):
+        if REFS_LINE.match(r[4]) and (r[0], r[1]) not in drop:
+            if any(entry[i + 1: i + 9]) and not any(stop[i + 1: i + 1 + entry[i + 1: i + 9].index(True)]):
+                take(i, extent(i), "heading")
+            elif i > len(rows) / 2:
+                late = True
+    if not drop:
+        best, i = None, len(rows) // 2
+        while i < len(rows):
+            if not entry[i]:
+                i += 1
+                continue
+            j = extent(i)
+            if sum(entry[i:j]) >= 5 and (best is None or j - i > best[1] - best[0]):
+                best = (i, j)
+            i = max(j, i + 1)
+        if best and take(*best, "cluster"):
+            flags.append("沒有可用的參考文獻標題，依書目格式刪除")
+    if not drop:
         flags.append("沒有刪到參考文獻")
-    return drop, flags
+        if late:
+            flags.append("參考文獻標題後不像書目，未刪除")
+    return drop, flags, info
 
 
 def parse_lines(v: str) -> tuple[int, int, int]:
@@ -316,13 +433,17 @@ def find_masks(text: str, terms, extra: list[str], keep: list[str]) -> list[tupl
             add(*m.span(), label)
     for label, _, pat in terms:
         for m in pat.finditer(text):
-            add(*m.span(), "人名" if label == "英文姓名" else label)
+            add(*m.span(), "人名" if label in ("英文姓名", "姓氏") else label)
     for label, pat in PII[2:]:
         for m in pat.finditer(text):
-            if label == "人名" and set(m.group()[1:]) & NOT_NAME:
-                continue
             g = "v" if "v" in pat.groupindex else pat.groups if label == "計畫編號" and pat.groups else 0
+            if label == "人名" and set(m.group(g)[1:]) & NOT_NAME:
+                continue
             add(*m.span(g), label)
+    unit = re.compile(rf"\s*(?!的)((?:(?![的之是在與及和或為有])[{CJK}]){{2,12}}?(?:學系|系(?![統列數])|研究所|學程|中心|學院))")
+    for a, b, label in list(spans):  # 緊接在校名後的單位
+        if label == "學校" and (m := unit.match(text, b)):
+            add(*m.span(1), "系所")
     return sorted(spans)
 
 
@@ -335,10 +456,16 @@ def apply_masks(raw: str, spans) -> str:
 
 
 def leaks(sent: str, terms, keep: list[str]) -> list[str]:
-    """遮蔽後再查一次：去掉空白與間隔符號，看姓名與本校名稱是否還在。"""
-    flat = re.sub(r"[\s.·‧・\-_|]+", "", match_form(sent)).replace("台", "臺")
+    """遮蔽後再查一次：去掉空白與間隔符號，看姓名是否還在。用的是同一份姓名，所以查不到清單本身的錯誤（見 cover_mismatch）。"""
+    flat = re.sub(r"[\s.·‧・\-_|]+", "", match_form(sent))
     keep_n = {re.sub(r"\s", "", k) for k in keep}
-    return sorted({t for label, t, _ in terms if label == "人名" and t not in keep_n and t.replace("台", "臺") in flat})
+    return sorted({t for label, t, _ in terms if label == "人名" and t not in keep_n and re.search(loose(t), flat)})
+
+
+def near_names(names: set[str]) -> re.Pattern | None:
+    """三字以上姓名只差一個字的寫法，用來發現清單沒有的異體字或無法解碼的字。"""
+    alts = [a for n in names if len(n) >= 3 for a in (loose(n[0]) + r"\s?\S" + r"\s*" + loose(n[2:]), r"[^\s\[\]]" + r"\s*" + loose(n[1:]))]
+    return re.compile("|".join(alts)) if alts else None
 
 
 def deidentify(pages: list[dict], rec: dict, schools: set[str] = frozenset(), overrides: list[tuple[str, str]] = ()) -> dict:
@@ -346,7 +473,8 @@ def deidentify(pages: list[dict], rec: dict, schools: set[str] = frozenset(), ov
     t = Text([p["text"] for p in pages])
     drop, flags, cover = cover_lines(t)
     first = min((s for p, k, s, e in t.lines if (p, k) not in drop), default=0)
-    refs, ref_flags = reference_lines(t, first)
+    cover_n = len(drop)
+    refs, ref_flags, ref_info = reference_lines(t, first)
     drop |= refs
     flags += ref_flags
     for v in ov["drop_page"]:
@@ -364,8 +492,12 @@ def deidentify(pages: list[dict], rec: dict, schools: set[str] = frozenset(), ov
             raw[s:e] = "\0" * (e - s)
     raw = "".join(raw)
     form = match_form(raw)
-    if rec.get("teacherName") in (None, ""):
-        flags.append("清單沒有主持人姓名")
+    pi = name_forms(rec.get("teacherName") or "")
+    pi_zh = {n for k, n in pi if k == "人名"}
+    if not pi:
+        flags.append("清單沒有可用的主持人姓名")
+    elif cover and not any(re.search(loose(n) if k == "人名" else latin(n), match_form(cover)) for k, n in pi):
+        flags.append("封面姓名與清單不符")
     terms = build_terms(rec, cover, form, schools)
     spans = find_masks(form, terms, ov["mask"], ov["keep"])
     masked = apply_masks(raw, spans).replace("\0", "")
@@ -383,12 +515,29 @@ def deidentify(pages: list[dict], rec: dict, schools: set[str] = frozenset(), ov
     leak = leaks(sent, terms, ov["keep"])
     if leak:
         flags.append("遮蔽後仍找到姓名")
-    if len(re.findall(f"[{CJK}A-Za-z]", sent)) < 1500:
+    letters = [len(re.findall(f"[{CJK}A-Za-z]", x)) for x in (t.form, sent)]
+    if letters[0] < 1500:
         flags.append("文字過少，可能是掃描檔或字型無法解碼")
-    pats = SUSPECTS + [("可能是主持人自引", re.compile(rf"(?<![A-Za-z]){latin_surname(x)}(?![A-Za-z])")) for k, x, _ in terms if k == "英文姓名"]
+    elif letters[1] < max(1500, 0.4 * letters[0]):
+        flags.append("刪除過多")
+    roman = {latin_surname(x) for k, x, _ in terms if k == "英文姓名"} | {e for k, x, _ in terms if k == "人名" for e in ROMAN.get(surname(x), [])}
+    pats = [("可能是主持人的英文姓氏", re.compile(rf"(?<![A-Za-z])(?:{'|'.join(sorted(roman))})(?![A-Za-z])"))] if roman else []
+    if near := near_names({x for k, x, _ in terms if k == "人名"}):
+        pats.insert(0, ("疑似姓名的其他寫法", near))
+    pats += SUSPECTS
     suspects = [(a.start(), a.end(), label) for label, pat in pats for a in pat.finditer(form)
                 if not any(a.start() < y and x < a.end() for x, y, _ in spans)]
-    return {"text": sent, "flags": list(dict.fromkeys(flags)), "leaks": leak, "image_pages": image_pages, "spans": spans,
+    n_near = sum(x == "疑似姓名的其他寫法" for *_, x in suspects)
+    if n_near:
+        flags.append("有疑似姓名的其他寫法")
+    app = next((s for p, k, s, e in t.lines if s > len(t.form) / 3 and APPENDIX.match(t.form[s:e])), None)
+    hits = [m.start() for n in pi_zh for m in re.finditer(loose(n), form)]
+    diag = {"pages": len(pages), "raw_letters": letters[0], "kept_letters": letters[1], "cover_lines": cover_n,
+            "cover_name_ok": int("封面姓名與清單不符" not in flags and bool(cover)), "ref_rule": ref_info["rule"],
+            "ref_start_pct": ref_info["start"], "ref_end_pct": ref_info["end"], "ref_lines": len(refs), "appendix_found": int(app is not None),
+            "pi_name_body": sum(app is None or h < app for h in hits), "pi_name_appendix": sum(app is not None and h >= app for h in hits),
+            "near_names": n_near}
+    return {"text": sent, "diag": diag, "flags": list(dict.fromkeys(flags)), "leaks": leak, "image_pages": image_pages, "spans": spans,
             "suspects": sorted(suspects), "drop": drop, "view": t, "raw": raw,
             "counts": Counter(label for *_, label in spans), "dropped_lines": len(drop)}
 
@@ -414,6 +563,8 @@ def review_html(code: str, no: str, r: dict) -> str:
     marks.sort()
     out = [f"<h1>{esc(code)}（編號 {esc(no)}）</h1><p>黃底會被遮蔽（游標停留可看類別），藍底是程式不確定、會照原樣送出的字，刪除線是已刪除的內容。"
            "行號可用於 overrides.csv 的 drop_lines 與 restore_lines。</p>"]
+    if not r["flags"]:
+        out.append("<p>程式沒有提示，但仍可能有漏遮，請照樣看完全文，特別是附錄的問卷與同意書。</p>")
     if r["flags"]:
         out.append('<p class="warn">請特別檢查：' + esc("；".join(r["flags"])) + (f"（{esc('、'.join(r['leaks']))}）" if r["leaks"] else "") + "</p>")
     if r["image_pages"]:
@@ -464,8 +615,20 @@ def check_out_dir(d: Path) -> None:
         sys.exit(f"{d} 在 git 資料夾內，但沒有被 .gitignore 排除。請改用 data/deid_* 或 repo 之外的資料夾。")
 
 
-REVIEW = ["code", "no", "decision", "checked_by", "note", "flags", "leaks", "image_pages", "masked", "suspects", "dropped_lines", "pages",
+REVIEW = ["code", "no", "pi_leak_1_0", "decision", "checked_by", "note", "flags", "leaks", "image_pages", "masked", "suspects", "dropped_lines", "pages",
           "chars", "text_sha256", "rule_version"]
+
+
+DIAG = ["no", "pages", "raw_letters", "kept_letters", "cover_lines", "cover_name_ok", "ref_rule", "ref_start_pct", "ref_end_pct", "ref_lines",
+        "appendix_found", "pi_name_body", "pi_name_appendix", "near_names", "flags"]
+
+
+def human_fields(prev: dict) -> dict:
+    """人工欄位重跑後保留。舊版把「外洩=1／0」記在 note 開頭，搬到 pi_leak_1_0。"""
+    leak, note = (prev.get("pi_leak_1_0") or "").strip(), prev.get("note") or ""
+    if not leak and (m := re.match(r"\s*外洩\s*[=＝:：]\s*([01])[\s；;，,。]*", note)):
+        leak, note = m.group(1), note[m.end():]
+    return {"pi_leak_1_0": leak, "note": note}
 
 
 def cmd_run(a) -> None:
@@ -494,7 +657,7 @@ def cmd_run(a) -> None:
         sys.exit(f"overrides.csv 有無法辨識的列：{bad}")
     old = {r["code"]: r for r in read_csv(local / "review.csv")}
     new, maps = {}, {r["code"]: r for r in read_csv(local / "map.csv")}
-    failed = []
+    failed, diags = [], {r["no"]: r for r in read_csv(a.out_dir / "diag.csv")}
     for k in key:
         used = set(codes.values())
         while (code := codes.get(k["id"])) is None:
@@ -509,26 +672,31 @@ def cmd_run(a) -> None:
             (local / "text" / f"{code}.txt").unlink(missing_ok=True)
             (local / "review" / f"{code}.html").unlink(missing_ok=True)
             failed.append(k["no"])
-            new[code] = {"code": code, "no": k["no"], "flags": f"處理失敗：{type(e).__name__}", "note": prev.get("note", "")}
+            new[code] = {"code": code, "no": k["no"], "flags": f"處理失敗：{type(e).__name__}", **human_fields(prev)}
+            diags[k["no"]] = {"no": k["no"], "flags": new[code]["flags"]}
             continue
         (local / "text" / f"{code}.txt").write_text(r["text"], encoding="utf-8", newline="\n")
         (local / "review" / f"{code}.html").write_text(review_html(code, k["no"], r), encoding="utf-8")
         same = prev.get("text_sha256") == sha(r["text"])
         new[code] = {"code": code, "no": k["no"], "decision": prev.get("decision", "") if same else "",
-                     "checked_by": prev.get("checked_by", "") if same else "", "note": prev.get("note", ""),
+                     "checked_by": prev.get("checked_by", "") if same else "", **human_fields(prev),
                      "flags": "；".join(r["flags"]), "leaks": "、".join(r["leaks"]), "image_pages": " ".join(map(str, r["image_pages"])),
                      "masked": "；".join(f"{x} {n}" for x, n in r["counts"].most_common()), "suspects": len(r["suspects"]),
                      "dropped_lines": r["dropped_lines"], "pages": len(r["text"].split("[第 ")) - 1, "chars": len(r["text"]),
                      "text_sha256": sha(r["text"]), "rule_version": VERSION}
+        diags[k["no"]] = {"no": k["no"], **r["diag"], "flags": new[code]["flags"]}
     save_csv(local / "map.csv", list(maps.values()), ["code", "no", "id"])
     rows = sorted({**old, **new}.values(), key=lambda r: int(r["no"]))
     save_csv(local / "review.csv", rows, REVIEW)
+    save_csv(a.out_dir / "diag.csv", sorted(diags.values(), key=lambda r: int(r["no"])), DIAG)
     cells = "".join(f'<tr><td>{r["no"]}</td><td><a href="{r["code"]}.html">{r["code"]}</a></td><td class="warn">{html.escape(r.get("flags") or "")}</td>'
                     f'<td>{html.escape(r.get("masked") or "")}</td><td>{r.get("suspects", "")}</td><td>{html.escape(r.get("decision") or "")}</td></tr>' for r in rows)
-    (local / "review" / "index.html").write_text(page("去識別檢查", "<h1>去識別檢查</h1><p>逐份看過後，在 review.csv 填 decision 與 checked_by。</p>"
+    (local / "review" / "index.html").write_text(page("去識別檢查", "<h1>去識別檢查</h1><p>每一份都要看過，沒有提示的也可能有漏遮。看完在 review.csv 填 pi_leak_1_0（1＝有外洩、0＝沒有）、decision 與 checked_by。</p>"
         f"<table><tr><th>編號</th><th>代碼</th><th>請特別檢查</th><th>已遮蔽</th><th>待確認字詞</th><th>檢查結果</th></tr>{cells}</table>"), encoding="utf-8")
     print(f"處理 {len(key)} 份，失敗 {len(failed)} 份{failed or ''}；需特別檢查 {sum(bool(r.get('flags')) for r in new.values())} 份；"
           f"已有檢查結果 {sum(bool(r.get('decision')) for r in new.values())} 份。")
+    for f, n in Counter(f for r in new.values() for f in (r.get("flags") or "").split("；") if f).most_common():
+        print(f"  {f}：{n}")
 
 
 def cmd_release(a) -> None:
@@ -539,6 +707,8 @@ def cmd_release(a) -> None:
         f = local / "text" / f"{r['code']}.txt"
         if (r["decision"] or "").strip() != "通過" or not (r["checked_by"] or "").strip():
             no["尚未通過人工檢查"] += 1
+        elif (r.get("pi_leak_1_0") or "").strip() != "0":
+            no["pi_leak_1_0 不是 0"] += 1
         elif r["leaks"]:
             no["仍找到姓名"] += 1
         elif not f.exists() or hashlib.sha256(f.read_bytes()).hexdigest() != r["text_sha256"]:
