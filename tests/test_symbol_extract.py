@@ -75,3 +75,28 @@ def test_score():
     reps = [{"missed_0_1_2": "0", "image_table_1_0": "1"}, {"missed_0_1_2": "", "image_table_1_0": ""}]
     out = se.score(items, reps)
     assert "已核對 2／3 筆，正確 50.0%" in out[0] and "已判讀 1／2 份" in out[-1]
+
+
+def test_mark_text_escapes_and_labels():
+    region = nfkc("成績<b>差異，t(60) = 2.52, p = .014, d = 0.64。*p < .05")
+    items = se.find_items(region)
+    for i in items:
+        i["context"] = region[max(0, i["start"] - se.PAD): i["end"] + se.PAD].replace("\n", " ")
+    t = next(i for i in items if i["kind"] == "t")
+    lost = se.assign_rows(items, [{"text": t["text"], "context": t["context"], "row": 7},
+                                  {"text": "不存在", "context": "x", "row": 8}])
+    out = se.mark_text(region, items)
+    assert lost == 1 and "&lt;b&gt;" in out and "<b>" not in out
+    assert '<span class="df">(60)</span>' in out and '<sup class="n">7</sup>' in out
+    assert "抽查表第 7 列" in out and "未列入抽查表" in out and 'class="note"' in out
+    assert out.count("<mark") == len(items)
+    assert "範圍外" in se.mark_text(region, se.find_items(region), outside=True)
+
+
+def test_region_parts_matches_region_of():
+    text = ("封面" * 200 + "\n一、研究動機與目的\n" + "說明文字。" * 80 + "\n二、研究設計與方法\n" + "採準實驗設計。" * 30
+            + "\n三、研究成果\nt(60) = 2.52, p = .014。" + "成果說明。" * 30 + "\n參考文獻\nSmith (2020). p = .03\n")
+    before, region, after, bounded = se.region_parts(text)
+    assert region == se.region_of(text)[0]
+    if before or after:
+        assert "p = .03" not in region

@@ -11,25 +11,31 @@
   uv run python analysis/symbol_extract.py summary                     # 只印彙總數字（可貼到公開的 issue）
   uv run python analysis/symbol_extract.py audit                       # 抽 50 份 → data/symbol_audit_items.csv、_reports.csv
   uv run python analysis/symbol_extract.py score                       # PI 填完抽查表後計算準確度
+  uv run python analysis/symbol_extract.py audit-html data/pdfs_v011   # 抽查的 50 份各一頁標色 HTML → private_out/symbol_audit_html/
 
 輸出都在 data/symbol_*，已列入 .gitignore；symbol_items.jsonl 與抽查表含報告原文片段，不可提交或貼到 issue。
+audit-html 的頁面含報告全文，只能放在已被 git 忽略的資料夾（預設 private_out/），不可提交、同步或貼出。
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import html
 import json
 import random
 import re
+import subprocess
 import sys
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import method_screen as ms  # noqa: E402
 from method_screen import analysis_region, body_text, locate_method, nfkc, pdf_text  # noqa: E402
 
-DATA = Path(__file__).resolve().parents[1] / "data"
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data"
 VERSION = "0.1"
 SEED = 20261231  # 抽查樣本的亂數種子，抽樣後不可更改
 PAD = 45         # 抽查表前後文字數
@@ -243,6 +249,180 @@ def cmd_score(a) -> None:
     print("\n".join(score(read_csv(a.data / "symbol_audit_items.csv"), read_csv(a.data / "symbol_audit_reports.csv"))))
 
 
+# --------------------------------------------------------------------------- 抽查用 HTML
+KIND_ZH = {"p": "p 值", "t": "t 檢定", "F": "F 檢定", "chi2": "卡方", "r": "相關係數 r", "z": "z 檢定"}
+ES_ZH = {"d": "Cohen's d", "g": "Hedges' g", "eta2": "η²", "omega2": "ω²", "R2": "R²", "effect_zh": "效果量"}
+CSS = """
+body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.75;margin:0;color:#1a1a1a;background:#fff}
+header{position:sticky;top:0;background:#f6f6f6;border-bottom:1px solid #bbb;padding:.5em 1em;font-size:.9em;z-index:2}
+header a,header button{margin-right:.8em} main{padding:1em 1.5em;max-width:60em}
+.txt{white-space:pre-wrap;word-break:break-word} .out{color:#8a8a8a;background:#fafafa}
+.sep{margin:1em 0;padding:.3em .6em;background:#333;color:#fff;font-size:.85em}
+mark{padding:0 .15em;border-radius:3px;color:#000} mark.p{background:#ffe066} mark.test{background:#9ad1ff}
+mark.es{background:#b4e8a8} mark.note{background:#e2e2e2} mark .df{background:#ffb3d1;border-radius:2px}
+mark.insample{outline:2px solid #c00} mark.outside{background:none;border:1px dashed #999;color:#666}
+mark.cur{box-shadow:0 0 0 4px #ff7a00} sup.n{font-size:.7em;color:#c00;font-weight:bold;margin-left:1px}
+table{border-collapse:collapse} td,th{border:1px solid #bbb;padding:.25em .6em;text-align:right} td.l,th.l{text-align:left}
+.warn{color:#b00020}
+"""
+JS = """
+let k=-1;const ms=[...document.querySelectorAll('main mark')];
+function go(d){if(!ms.length)return;if(k>=0)ms[k].classList.remove('cur');k=(k+d+ms.length)%ms.length;
+ms[k].classList.add('cur');ms[k].scrollIntoView({block:'center'});}
+"""
+LEGEND = ('<mark class="p">p 值</mark> <mark class="test">t／F／χ²／r／z<span class="df">(自由度)</span></mark> '
+          '<mark class="es">效果量</mark> <mark class="note">表格附註的 p</mark> '
+          '<mark class="p insample">紅框＝列在抽查表</mark><sup class="n">列號</sup> '
+          '<mark class="outside">虛線＝範圍外、程式沒有計入</mark>')
+
+
+def kind_label(i: dict) -> str:
+    if i["kind"].startswith("es:"):
+        return "效果量 " + ES_ZH.get(i["kind"][3:], i["kind"][3:])
+    return KIND_ZH.get(i["kind"], i["kind"]) + ("（表格附註，不計入）" if i.get("note") else "")
+
+
+def region_parts(text: str) -> tuple[str, str, str, bool]:
+    """回傳 (範圍前, 擷取範圍, 範圍後, 是否起訖標題都找到)。擷取範圍與 region_of() 完全相同；
+    若與 method_screen 的切法對不上（規則日後改動），前後段回傳空字串，只顯示擷取範圍。"""
+    full = nfkc(text)
+    body = body_text(full)
+    loc = locate_method(body)
+    region, bounded = analysis_region(body, loc)
+    try:
+        if loc:
+            start, after = loc["start"], loc["end"]
+        else:
+            r = ms._find_heading(ms.RESULT_HEAD, body, 0, skip_toc=True)
+            start = after = r.start() if r else 0
+        ref = ms._find_heading(ms.REF_HEAD, body, after, skip_toc=True)
+        end = ref.start() if ref else len(body)
+        if ms.squash(body[start:end]) != region:
+            raise ValueError
+        return ms.squash(full[: len(full) - len(body) + start]), region, ms.squash(body[end:]), bounded
+    except Exception:
+        return "", region, "", bounded
+
+
+def mark_text(text: str, items: list[dict], outside: bool = False) -> str:
+    """把 items 的位置包成 <mark>。重疊的項目併入前一個標記的說明文字。"""
+    out, pos, last = [], 0, None
+    for i in items:
+        tip = kind_label(i) + ("｜範圍外，程式沒有計入" if outside else
+                               f"｜抽查表第 {i['row']} 列" if i.get("row") else "｜未列入抽查表")
+        if i["start"] < pos:
+            if last is not None:
+                out[last] = out[last].replace('title="', f'title="（重疊：{html.escape(tip, quote=True)}）', 1)
+            continue
+        out.append(html.escape(text[pos: i["start"]]))
+        cls = "note" if i.get("note") else "p" if i["kind"] == "p" else "es" if i["kind"].startswith("es:") else "test"
+        cls += " outside" if outside else " insample" if i.get("row") else ""
+        seg, df = text[i["start"]: i["end"]], i.get("df")
+        if df and df in seg:
+            a = seg.index(df)
+            inner = f'{html.escape(seg[:a])}<span class="df">{html.escape(df)}</span>{html.escape(seg[a + len(df):])}'
+        else:
+            inner = html.escape(seg)
+        sup = f'<sup class="n">{i["row"]}</sup>' if i.get("row") and not outside else ""
+        last = len(out)
+        out.append(f'<mark class="{cls}" title="{html.escape(tip, quote=True)}">{inner}</mark>{sup}')
+        pos = i["end"]
+    out.append(html.escape(text[pos:]))
+    return "".join(out)
+
+
+def assign_rows(items: list[dict], audit_rows: list[dict]) -> int:
+    """把抽查表的列號（Excel 列號，含標題列）對回擷取項目；回傳對不上的列數。"""
+    pool = defaultdict(list)
+    for i in items:
+        ctx = i.get("context", "")
+        pool[(i["text"], ctx)].append(i)
+    lost = 0
+    for r in audit_rows:
+        cand = [i for i in pool[(r["text"], r["context"])] if "row" not in i]
+        if not cand:  # 試算表軟體存檔後前後文可能被改動：退而只比對擷取文字，依出現順序
+            cand = [i for i in items if "row" not in i and i["text"].strip() == r["text"].strip()]
+        if cand:
+            cand[0]["row"] = r["row"]
+        else:
+            lost += 1
+    return lost
+
+
+def page(title: str, head: str, body: str) -> str:
+    return (f'<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="robots" content="noindex">'
+            f'<title>{html.escape(title)}</title><style>{CSS}</style><header>{head}</header><main>{body}</main>'
+            f'<script>{JS}</script></html>')
+
+
+def report_page(rep: dict, pdf_dir: Path, audit_rows: list[dict], nav: str) -> tuple[str, dict]:
+    before, region, after, bounded = region_parts(pdf_text(pdf_dir / rep["file"])[0])
+    items = find_items(region)
+    for i in items:
+        i["context"] = region[max(0, i["start"] - PAD): i["end"] + PAD].replace("\n", " ")
+    lost = assign_rows(items, audit_rows)
+    out_items = find_items(before), find_items(after)
+    info = {"n_items": len(items), "n_sampled": len(audit_rows), "n_outside": sum(map(len, out_items)),
+            "bounded": bounded, "lost": lost, "chars": len(region)}
+    head = (f'<b>第 {rep["no"]} 份</b>　{nav}<button onclick="go(-1)">上一個標記</button>'
+            f'<button onclick="go(1)">下一個標記</button><br>{LEGEND}')
+    warn = "" if bounded else '<p class="warn">這份報告沒有同時找到方法段落起點與參考文獻標題，擷取範圍可能切錯，請特別留意淡色部分。</p>'
+    if lost:
+        warn += f'<p class="warn">抽查表有 {lost} 列在本頁對不到位置（PDF 與抽查時不同？），請回報。</p>'
+    body = (f'<p>檔名 {html.escape(rep["file"])}。擷取範圍 {len(region):,} 字，擷取 {len(items)} 筆，其中 {len(audit_rows)} 筆列在抽查表；'
+            f'範圍外另有 {info["n_outside"]} 筆符合規則但沒有計入。判讀結果請填在 symbol_audit_reports.csv 的第 {rep["no"]} 份。</p>{warn}'
+            + (f'<div class="sep">擷取範圍之前（程式沒有讀）</div><div class="txt out">{mark_text(before, out_items[0], True)}</div>' if before else "")
+            + f'<div class="sep">擷取範圍開始（方法段落起點）</div><div class="txt">{mark_text(region, items)}</div>'
+            + '<div class="sep">擷取範圍結束</div>'
+            + (f'<div class="txt out">{mark_text(after, out_items[1], True)}</div>' if after else ""))
+    return page(f'抽查 {rep["no"]}', head, body), info
+
+
+def is_git_ignored(path: Path) -> bool | None:
+    """True＝已被忽略；False＝在 repo 內但沒有被忽略；None＝無法判斷（沒有 git 或不在 repo 內）。"""
+    try:
+        r = subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", str(path)], capture_output=True)
+    except OSError:
+        return None
+    return {0: True, 1: False}.get(r.returncode)
+
+
+def cmd_audit_html(a) -> None:
+    out = a.out.resolve()
+    if is_git_ignored(out / "index.html") is False:
+        sys.exit(f"輸出資料夾沒有被 .gitignore 排除，頁面含報告全文，不能放在這裡：{out}")
+    reports = read_csv(a.data / "symbol_audit_reports.csv")   # 只讀取，不改寫已填的內容
+    by_file = defaultdict(list)
+    for k, r in enumerate(read_csv(a.data / "symbol_audit_items.csv"), 2):  # Excel 列號：標題列是第 1 列
+        by_file[r["file"]].append({**r, "row": k})
+    out.mkdir(parents=True, exist_ok=True)
+    rows, missing = [], 0
+    for n, rep in enumerate(reports):
+        name = f'{int(rep["no"]):02d}.html'
+        prev = f'<a href="{int(reports[n - 1]["no"]):02d}.html">← 上一份</a>' if n else ""
+        nxt = f'<a href="{int(reports[n + 1]["no"]):02d}.html">下一份 →</a>' if n + 1 < len(reports) else ""
+        try:
+            doc, info = report_page(rep, Path(a.pdf_dir), by_file[rep["file"]], f'<a href="index.html">總表</a>{prev}{nxt}')
+        except Exception as e:
+            missing += 1
+            doc, info = page(f'抽查 {rep["no"]}', f'<b>第 {rep["no"]} 份</b>　<a href="index.html">總表</a>',
+                             f'<p class="warn">讀不到 PDF（{type(e).__name__}）。</p>'), None
+        (out / name).write_text(doc, encoding="utf-8")
+        done = rep.get("missed_0_1_2", "").strip()
+        rows.append(f'<tr><td><a href="{name}">{rep["no"]}</a></td>'
+                    + (f'<td>{info["n_items"]}</td><td>{info["n_sampled"]}</td><td>{info["n_outside"]}</td>'
+                       f'<td>{info["chars"]:,}</td><td class="l">{"" if info["bounded"] else "起訖標題不完整"}'
+                       f'{"；有列對不到" if info["lost"] else ""}</td>' if info else '<td colspan="5" class="l warn">讀不到 PDF</td>')
+                    + f'<td class="l">{"已填 " + html.escape(done) if done else "未填"}</td></tr>')
+    index = ('<p>每一頁是程式實際讀取的文字，擷取到的統計量已標色；淡色是程式沒有讀的部分。'
+             '請對照頁面判斷有沒有漏抓，結果填在 symbol_audit_reports.csv（本程式不會改動兩張抽查表）。'
+             '這些頁面含報告全文，只能留在這台電腦。</p>'
+             '<table><tr><th>編號</th><th>擷取筆數</th><th>列在抽查表</th><th>範圍外符合規則</th><th>範圍字數</th>'
+             '<th class="l">提醒</th><th class="l">漏抓判讀（產生頁面時）</th></tr>' + "".join(rows) + "</table>")
+    (out / "index.html").write_text(page("符號式擷取抽查", f"<b>符號式擷取抽查</b>　{LEGEND}", index), encoding="utf-8")
+    print(f"已產生 {len(reports)} 頁與 index.html，讀不到 PDF {missing} 份。輸出在已被 git 忽略的資料夾；不要提交、同步或貼出。")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", type=Path, default=DATA)
@@ -260,6 +440,10 @@ def main() -> None:
     au.add_argument("--exclude", nargs="*", default=["holdout_key.csv", "pilot_key.csv", "audit_key.csv"])
     au.set_defaults(fn=cmd_audit)
     sub.add_parser("score").set_defaults(fn=cmd_score)
+    ah = sub.add_parser("audit-html")
+    ah.add_argument("pdf_dir")
+    ah.add_argument("--out", type=Path, default=ROOT / "private_out" / "symbol_audit_html")
+    ah.set_defaults(fn=cmd_audit_html)
     a = ap.parse_args()
     a.fn(a)
 
