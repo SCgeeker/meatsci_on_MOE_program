@@ -1,17 +1,17 @@
 # 人工編碼本 v0.2 草案：共通核心＋設計類型分支（PI 於 2026-12-17 選定結構 C）
 #
 # 依據：docs/discipline_profile.md（保留樣本 60 份的學門比較）、docs/precheck_adaptation.md（PreCheck 評判原則的轉用，PI 已決定方向）。
-# 狀態：草案，未經試編。須另抽約 40 份報告試編、計算 Krippendorff's α、修訂後再到 OSF 登錄。
+# 狀態：草案，未經試編。先以 40 份合格報告測試（docs/discipline_profile.md 文末），修訂後再到 OSF 登錄。
 # 保留樣本 60 份用於設計本草案，不能再用來驗證它。
-# 本檔只定義人工編碼欄位，程式不讀取；凍結的 codebook/design_model_fit.yaml（0.1.1）不動。
+# 凍結的 codebook/design_model_fit.yaml（0.1.1）不動。
+#
+# 2026-12-31：依 PI 12-29、12-30 的決定更新。研究問題只有一個（推論統計使用的痕跡，如何隨年度與學門改變），
+# 所以正式編碼只編下方 coding_scope 列出的欄位；其餘定義保留在本檔作為紀錄，不編。
 #
 # 編碼順序：
-#   1. 共通核心的 report_meta、inclusion、outcome、design（所有報告）
-#   2. has_quant_component = inferential 者：選定焦點主張（focal）。兩位人工各自完成並鎖定，
-#      先算一致率，討論出共同的焦點主張後，再各自編後面的欄位（precheck_adaptation.md §3）
-#   3. 透明度欄位（reporting）：inferential 者針對焦點主張判斷；其他報告只填適用的項目
-#   4. 依 design_type 進入一個分支，先判 fit_assessable，可判者再判 design_model_fit
-#   5. 焦點主張、設計類型的一致率先算，再算各項目的 α
+#   1. has_quant_component；不是 inferential 者記錄後停止
+#   2. 選定焦點主張（focal）
+#   3. 針對焦點主張編 interpretation 的欄位
 
 version: "0.2-draft"
 changelog:
@@ -25,19 +25,36 @@ changelog:
   - "0.2-draft 「列得過細」改指問卷逐題列出：以事實欄位 survey_descriptives_level 取代 descriptives_beyond_model；breakdown 新增 all_cells；只列 n 改記 insufficient"
   - "0.2-draft 新增 core.interpretation（RQ2 下另立一類，不屬透明度維度、不影響 design_model_fit）：focal_test_answers_rq、nonsig_interpretation（含 nonsig_scope）、magnitude_interpreted，只記作者怎麼寫。統計軟體、含與不含排除資料的結果不設欄；現有欄位不刪，縮減等試編後再定"
 
+  - "0.2-draft 依 PI 2026-12-29、30 的決定：新增 coding_scope，正式編碼只編主要指標與兩項解讀欄位，描述統計、透明度、符合度與分支都不編；編碼員改為多個 AI 模型加 PI；解讀欄位的空缺分成三種（NA、not_discussed、cannot_judge）；yes／no 加引號，避免 YAML 讀成 True／False"
+
+# ---------------------------------------------------------------------------
+# 正式編碼的欄位（PI 2026-12-30）。產生編碼表的程式只應列出這些欄位
+coding_scope:
+  prefilled: [project_id, year, project_duration, template_version, discipline, school_type, download_date, file_sha256]
+  #   由程式帶入，只留在本機，不交給模型
+  inclusion: [has_quant_component]
+  focal: [focal_indicator_defined, focal_claim_source, focal_claim_quote, focal_claim_page, focal_test]
+  #   用來確認各編碼者選到同一個檢定；focal_indicator_defined 不是痕跡指標
+  primary: [focal_test_answers_rq]
+  exploratory: [magnitude_interpreted, nonsig_interpretation, nonsig_scope]   # 只作描述，不檢驗趨勢
+
 # ---------------------------------------------------------------------------
 # 編碼員（precheck_adaptation.md §5.6）
+#   PI 於 2026-12-29、30 改定，取代 §5.6 的「兩位人工加一個 AI」
 coders:
-  H1: {type: human, who: PI, role: 獨立編碼、參與討論定案}
-  H2: {type: human, who: 第二位編碼員（人選待定）, role: 獨立編碼、參與討論定案}
-  A1: {type: ai_agent, who: 模型與版本於 OSF 登錄前固定, role: 獨立編碼；不參與定案，不可取代人工}
+  H1: {type: human, who: PI, role: 測試的 40 份與正式的 150 份盲編；檢核其餘 450 份的焦點主張與主要指標；定案}
+  H2: {type: human, who: 第二位編碼員（人選待定）, role: 盲編約 50 份，估計人工之間的一致性}
+  AI: {type: ai_agents, who: 三到四個模型（名單待平台測試後決定，登錄前固定）, role: 各自獨立編碼全部 600 份；答案須經 H1 檢核才定案}
   rules:
-    - 三份編碼各自鎖定前互相看不到；A1 用全新工作階段，只提供 PDF 與本編碼本
-    - H1 與 H2 先討論定案並鎖定，之後才可看 A1；人工因 A1 回查原文而更正時，保留原始編碼並記錄原因
-    - 主要的 Krippendorff's α 只用 H1 與 H2 計算；A1 與人工定案的一致性另外報告，不併入同一個 α
-    - A1 獨立選定一次焦點主張以計算一致性，之後改用人工定案的焦點主張編其餘欄位
-    - A1 必須讀 PDF 頁面影像，不能只用擷取文字（統計表常是圖片）
-    - 記錄 A1 的模型版本、提示詞與編碼日期；引文逐字核對；等級換算由程式完成
+    - 盲編者在看到任何模型答案之前完成並鎖定；其餘 450 份由 H1 看著模型答案檢核
+    - 每個模型用全新工作階段，只提供去識別後的報告與編碼規則；彼此不討論，看不到人工編碼與程式標籤
+    - 每個模型自己選焦點主張，再回答後面的欄位
+    - 每個答案附逐字摘錄與 PDF 頁碼，由程式核對摘錄是否在報告中；任何欄位都可回答 cannot_judge，不要求猜測
+    - 至少三個模型且過半數答案相同時採用，否則列為未決，由 H1 判斷
+    - 模型之間、模型與人工、人工之間的一致性分開報告；模型一致不當作正確的證據
+    - 門檻：主要指標在模型之間的 Krippendorff's α 至少 0.667，且整合答案與 H1 盲編至少 85% 相同；未達時先修規則，再換一批報告重測
+    - 表格只有圖片時須標記，讀不到圖片的模型不可把它記成「沒有報告」；是否另送頁面影像尚未決定
+    - 保留每個模型的原始答案、盲編、檢核後的答案與修改原因，並記錄模型版本、提示詞與日期
 
 # ---------------------------------------------------------------------------
 # 透明度欄位的編碼值（precheck_adaptation.md §5.1）
@@ -100,7 +117,7 @@ core:
     #   defined：定義為 explicit 時，採用該指標的推論統計結果；指明多個主要指標時取最先列出者
     #   first_rq：沒有明確定義，或定義的指標沒做推論統計時，取對應第一個研究問題的推論統計結果
     #   first_result：仍無法決定時，取成果章最先出現的推論統計結果
-    focal_indicator_tested: [yes, no, NA]   # 明確定義的指標是否真的做了推論統計；非 explicit 時 NA
+    focal_indicator_tested: ["yes", "no", NA]   # 明確定義的指標是否真的做了推論統計；非 explicit 時 NA
     focal_claim_quote: 逐字摘錄焦點主張
     focal_claim_page: PDF 頁碼
     focal_test: [independent_t, paired_t, oneway_anova, chi_square, ordinal_model, rm_anova, mixed_anova,
@@ -164,7 +181,7 @@ core:
     #   none：用了問卷但沒列描述統計；NA：沒有用問卷
     #   逐題列出不是缺點，也不能據此推論報告主持人的能力或動機
     # 事實欄位：維持原選項
-    stats_in_images: [yes, no]                      # 統計表只以圖片呈現，文字擷取不到
+    stats_in_images: ["yes", "no"]                      # 統計表只以圖片呈現，文字擷取不到
     ethics_review_or_consent: [irb, consent_only, none_stated]
     causal_language: [strong, hedged, none]
 
@@ -176,13 +193,15 @@ core:
   #   依據：推論統計建議做法彙整（G1、G2；AERA 5.10、ASA 2016、Psychonomic 5、Lakens 2017）。
   #   只在 has_quant_component = inferential 時填，其他報告 NA。
   interpretation:
-    focal_test_answers_rq: [yes, partial, no, no_rq_stated, NA]
+    focal_test_answers_rq: ["yes", partial, "no", no_rq_stated, cannot_judge, NA]
     #   焦點檢定是否回答報告自己列的研究問題（比對焦點檢定的結果變項與比較，和報告列出的研究問題或目的）
     #   yes：變項與比較都對應某一研究問題；partial：對應研究問題的構念，但比較方式或對象不同
     #   （例如研究問題問兩種教法的差異，檢定只做實驗組前後測）；no：沒有對應任何研究問題；
     #   no_rq_stated：報告沒有列研究問題或目的（107 年度範本無此章，須搭配 template_version 解讀）
     #   注意：focal_claim_source = first_rq 時，焦點主張是依研究問題選出的，yes 的比例會偏高；分析時分開呈現
-    nonsig_interpretation: [inconclusive, no_effect_claimed, equivalence_tested, not_discussed, NA]
+    # 兩個解讀欄位的空缺分成三種（PI 2026-12-30）：NA 不適用（例如沒有不顯著結果）；
+    #   not_discussed 有結果但作者沒有解讀（是有用的資料，不算缺失值）；cannot_judge 無法判斷
+    nonsig_interpretation: [inconclusive, no_effect_claimed, equivalence_tested, not_discussed, cannot_judge, NA]
     nonsig_scope: [focal, other_result, NA]
     #   報告中有不顯著的推論結果時，作者如何解讀。焦點結果不顯著時看焦點結果（focal）；
     #   焦點顯著時，看報告中第一個不顯著的推論結果（other_result）；沒有不顯著結果時兩欄都 NA
@@ -190,11 +209,12 @@ core:
     #   no_effect_claimed：寫成「沒有影響」「一樣有效」「無差異」等，當作效果不存在
     #   equivalence_tested：以等同性檢定或貝氏方法支持「沒有差異」
     #   not_discussed：列出不顯著結果但沒有解讀
-    magnitude_interpreted: [significance_only, size_stated, practical_meaning, NA]
+    magnitude_interpreted: [significance_only, size_stated, practical_meaning, not_discussed, cannot_judge, NA]
     #   焦點結果的效果大小如何解讀
     #   significance_only：只以是否達顯著下結論（例如「達顯著，可見教學有效」）
     #   size_stated：說了差異或效果量的大小（例如「平均進步 8 分」「中度效果」），但未連到教學意義
     #   practical_meaning：以教學、評量或學習的實際意義解讀大小（例如相當於多少分數等第、與往年差距比較）
+    #   not_discussed：只列出檢定結果，沒有任何解讀
     #   與 results_interpreted_in_text（透明度：有沒有說明方向與意義）不同，本欄記解讀的層次
 
   fit_judgement:
@@ -285,28 +305,28 @@ design_priority:
 branches:
   two_group_concurrent:
     fields:
-      baseline_adjusted: [yes, no, NA]
-      interaction_tested: [yes, no, NA]     # 組別×時間
-      multiplicity_handled: [yes, no, NA]   # n_timepoints ≥ 3 或多個結果變項時
+      baseline_adjusted: ["yes", "no", NA]
+      interaction_tested: ["yes", "no", NA]     # 組別×時間
+      multiplicity_handled: ["yes", "no", NA]   # n_timepoints ≥ 3 或多個結果變項時
       clustering_handled: [multilevel, cluster_robust_se, aggregated_to_cluster, ignored, NA]
       n_clusters_per_arm: 整數
     rules: [R1_baseline_ignored, R2_difference_in_significance, R3_ancova_slopes_unchecked, R4_cluster_ignored, R9_few_units]
     # R3 不另設斜率同質欄位（前提檢定只留 assumptions_checked）；由編碼員在 fit_rationale 判斷
   historical_cohort:
     fields:
-      same_measure_across_cohorts: [yes, no, unclear]   # 前後屆是否用相同測驗或評分標準
-      cohort_differences_acknowledged: [yes, no]        # 年級、教師經驗、考題等差異
-      baseline_adjusted: [yes, no, NA]
+      same_measure_across_cohorts: ["yes", "no", unclear]   # 前後屆是否用相同測驗或評分標準
+      cohort_differences_acknowledged: ["yes", "no"]        # 年級、教師經驗、考題等差異
+      baseline_adjusted: ["yes", "no", NA]
     rules: [R1_baseline_ignored, R9_few_units, R10_cohort_confound]
   one_group_prepost:
     fields:
       paired_analysis: [paired, analysed_as_independent, descriptive_only, NA]
-      prepost_linkable: [yes, no_anonymous, unclear]
+      prepost_linkable: ["yes", no_anonymous, unclear]
     rules: [R5_single_group_causal, R8_repeated_as_independent]
   repeated_3plus:
     fields:
       model: [rm_anova, mixed_model, pairwise_tests, descriptive_only, other]
-      multiplicity_handled: [yes, no, NA]
+      multiplicity_handled: ["yes", "no", NA]
     rules: [R5_single_group_causal, R8_repeated_as_independent]
   single_subject:
     fields:
@@ -344,3 +364,4 @@ new_rules:
 # 先前建議刪除或合併的 6 個欄位（tails_reported、ci_reported、inconsistent_results_reported、
 # n_difference_explained、rater_agreement_reported，以及 exclusion_reported 與 missing_data_handled_reported 的合併）
 # 在 60 份全文中都至少出現 1 次，因此全部保留、不合併。試編後仍依 precheck_adaptation.md §5.5 檢視一致性。
+# 2026-12-30：PI 改定正式編碼只編 coding_scope 的欄位，取代上述保留決定；定義留作紀錄。
