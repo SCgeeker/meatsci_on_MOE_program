@@ -22,3 +22,6 @@ data/probe/
 data/discover/
 # 符號式擷取試驗的輸出（含報告原文片段，只留本機）
 data/symbol_*
+
+# 本機私有輸出（去識別結果含姓名與全文、RAP 原始回應），不進 git
+private_out/
