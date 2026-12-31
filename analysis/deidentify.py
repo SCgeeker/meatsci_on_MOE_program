@@ -50,7 +50,7 @@ from method_screen import CODE_RE, END_HEAD, NUM, STAT_RE  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-VERSION = "0.2"
+VERSION = "0.2.1"
 CJK = "一-鿿"
 PB = "\f"  # 頁界
 
@@ -351,7 +351,7 @@ def reference_lines(t: Text, after: int) -> tuple[set, list[str], dict]:
     total = sum(len(r[4]) for r in rows) or 1
     entry = [bool(ENTRY.search(r[4])) for r in rows]
     stop = [bool(APPENDIX.match(r[4]) or (m := END_HEAD.match(r[4])) and m.group("num")) and not entry[i] for i, r in enumerate(rows)]
-    drop, flags, used, info = set(), [], 0, {"rule": "none", "start": "", "end": ""}
+    drop, flags, used, info = set(), [], 0, {"rule": "none", "start": "", "end": "", "entries_left": 0}
 
     def extent(i: int) -> int:
         """從第 i 行往下，回傳書目結束的下一行。"""
@@ -389,18 +389,24 @@ def reference_lines(t: Text, after: int) -> tuple[set, list[str], dict]:
                 take(i, extent(i), "heading")
             elif i > len(rows) / 2:
                 late = True
-    if not drop:
-        best, i = None, len(rows) // 2
-        while i < len(rows):
-            if not entry[i]:
-                i += 1
-                continue
-            j = extent(i)
-            if sum(entry[i:j]) >= 5 and (best is None or j - i > best[1] - best[0]):
-                best = (i, j)
-            i = max(j, i + 1)
-        if best and take(*best, "cluster"):
-            flags.append("沒有可用的參考文獻標題，依書目格式刪除")
+    # 標題可能只是教案裡的「參考資料」，真正的書目沒有標題；後半部剩下的連續書目也要處理
+    best, i = None, len(rows) // 2
+    while i < len(rows):
+        if not entry[i] or (rows[i][0], rows[i][1]) in drop:
+            i += 1
+            continue
+        j = extent(i)
+        if sum(entry[i:j]) >= 5 and (best is None or j - i > best[1] - best[0]):
+            best = (i, j)
+        i = max(j, i + 1)
+    if best and not any("未刪除" in f for f in flags):
+        rule = "heading+cluster" if drop else "cluster"
+        if take(*best, rule):
+            flags.append("沒有可用的參考文獻標題，依書目格式刪除" if rule == "cluster" else "標題以外另有連續書目，依書目格式刪除")
+    left = sum(e for i, e in enumerate(entry) if i >= len(rows) / 2 and (rows[i][0], rows[i][1]) not in drop)
+    info["entries_left"] = left
+    if drop and left >= 5:
+        flags.append("可能還有書目沒刪")
     if not drop:
         flags.append("沒有刪到參考文獻")
         if late:
@@ -534,7 +540,7 @@ def deidentify(pages: list[dict], rec: dict, schools: set[str] = frozenset(), ov
     hits = [m.start() for n in pi_zh for m in re.finditer(loose(n), form)]
     diag = {"pages": len(pages), "raw_letters": letters[0], "kept_letters": letters[1], "cover_lines": cover_n,
             "cover_name_ok": int("封面姓名與清單不符" not in flags and bool(cover)), "ref_rule": ref_info["rule"],
-            "ref_start_pct": ref_info["start"], "ref_end_pct": ref_info["end"], "ref_lines": len(refs), "appendix_found": int(app is not None),
+            "ref_start_pct": ref_info["start"], "ref_end_pct": ref_info["end"], "ref_lines": len(refs), "ref_entries_left": ref_info["entries_left"], "appendix_found": int(app is not None),
             "pi_name_body": sum(app is None or h < app for h in hits), "pi_name_appendix": sum(app is not None and h >= app for h in hits),
             "near_names": n_near}
     return {"text": sent, "diag": diag, "flags": list(dict.fromkeys(flags)), "leaks": leak, "image_pages": image_pages, "spans": spans,
@@ -619,7 +625,7 @@ REVIEW = ["code", "no", "pi_leak_1_0", "decision", "checked_by", "note", "flags"
           "chars", "text_sha256", "rule_version"]
 
 
-DIAG = ["no", "pages", "raw_letters", "kept_letters", "cover_lines", "cover_name_ok", "ref_rule", "ref_start_pct", "ref_end_pct", "ref_lines",
+DIAG = ["no", "pages", "raw_letters", "kept_letters", "cover_lines", "cover_name_ok", "ref_rule", "ref_start_pct", "ref_end_pct", "ref_lines", "ref_entries_left",
         "appendix_found", "pi_name_body", "pi_name_appendix", "near_names", "flags"]
 
 

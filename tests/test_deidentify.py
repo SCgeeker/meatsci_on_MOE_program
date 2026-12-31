@@ -143,6 +143,20 @@ def test_references_without_heading_found_by_format():
     assert "沒有可用的參考文獻標題，依書目格式刪除" in r["flags"]
 
 
+def test_lesson_plan_reference_heading_does_not_hide_the_real_bibliography():
+    refs = "".join(f"某{c}（201{i}）。課程設計。虛構學報，{i}(1)，1-20。\n" for i, c in enumerate("甲乙丙丁戊己"))
+    lesson = "參考資料\n某某（2015）。教案。\n" + "學生依序上台報告並討論\n" * 12
+    r = run(COVER, BODY + lesson, refs + APP)
+    assert "虛構學報" not in r["text"] and "上台報告" in r["text"] and "我喜歡這門課" in r["text"]
+    assert r["diag"]["ref_rule"] == "heading+cluster" and "標題以外另有連續書目，依書目格式刪除" in r["flags"]
+
+
+def test_scattered_entries_left_are_flagged():
+    scattered = "".join(f"某某（201{i}）。課程設計。\n" + "學生依序上台報告並討論\n" * 8 for i in range(6))
+    r = run(COVER, BODY, REFS + scattered)
+    assert "可能還有書目沒刪" in r["flags"] and r["diag"]["ref_entries_left"] >= 5
+
+
 def test_content_after_references_without_heading_is_kept():
     r = run(COVER, BODY, REFS + "親愛的同學您好。\n" + "請依實際感受作答，沒有標準答案。\n" * 12)
     assert r["text"].count("沒有標準答案") >= 11
