@@ -20,3 +20,5 @@ data/method_screen*.csv
 data/text_samples/
 data/probe/
 data/discover/
+# 符號式擷取試驗的輸出（含報告原文片段，只留本機）
+data/symbol_*
